@@ -65,11 +65,9 @@ jobs:
           set_env() {
             printf '%s' "$2" | vercel env add "$1" --environment=preview --force 2>&1 | grep -v 'deprecated' || true
           }
-          set_env NEXTAUTH_URL          "https://staging-portal.foundtab.com"
-          set_env NEXT_PUBLIC_APP_ENV   "staging"
-          set_env PORTAL_API_URL        "https://foundtab-portal-api-staging.up.railway.app"
-          set_env PORTAL_API_INTERNAL_URL "https://foundtab-portal-api-staging.up.railway.app"
-          set_env NEXTAUTH_SECRET         "${{ secrets.STAGING_NEXTAUTH_SECRET }}"
+          set_env NEXTAUTH_URL            "${{ secrets.STAGING_NEXTAUTH_URL }}"
+          set_env NEXT_PUBLIC_APP_ENV     "${{ secrets.STAGING_APP_ENV }}"
+          set_env PORTAL_API_URL          "${{ secrets.STAGING_PORTAL_API_URL }}"
           set_env PORTAL_INTERNAL_SECRET  "${{ secrets.STAGING_PORTAL_INTERNAL_SECRET }}"
           set_env FOUNDTAB_ADMIN_API_KEY  "${{ secrets.STAGING_FOUNDTAB_ADMIN_API_KEY }}"
         env:
