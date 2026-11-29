@@ -60,13 +60,8 @@ jobs:
       - name: Install Vercel CLI
         run: npm install -g vercel
 
-      - name: Authenticate Vercel CLI
-        run: |
-          mkdir -p /tmp/vercel-config
-          echo '${{ secrets.VERCEL_AUTH_JSON }}' > /tmp/vercel-config/auth.json
-
       - name: Deploy to Vercel (production)
-        run: vercel -Q /tmp/vercel-config deploy --prod --cwd apps/web
+        run: vercel deploy --prod --token=${{ secrets.VERCEL_TOKEN }} --cwd apps/web
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
