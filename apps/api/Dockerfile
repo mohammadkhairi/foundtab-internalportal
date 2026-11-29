@@ -11,6 +11,8 @@ ENV NODE_ENV=production
 COPY package*.json ./
 RUN npm ci --omit=dev
 COPY --from=build /app/dist ./dist
-COPY --from=build /app/src/db/migrations ./migrations
+COPY --from=build /app/src/db/migrations ./src/db/migrations
+COPY start.sh ./start.sh
+RUN chmod +x start.sh
 EXPOSE 4000
-CMD ["node", "dist/index.js"]
+CMD ["sh", "start.sh"]
