@@ -1,29 +1,24 @@
 import { Router } from 'express'
-import { z } from 'zod'
+import { validateBody } from '../middleware/validateBody'
+import { asyncHandler } from '../utils/asyncHandler'
+import { flagsSchema } from '../request/flags'
 import * as flagController from '../controllers/flagController'
 
 const router = Router()
-const flagsSchema = z.record(z.string(), z.boolean())
 
-router.get('/', async (_req, res, next) => {
-  try {
+router.get(
+  '/',
+  asyncHandler(async (_req, res) => {
     res.json(await flagController.getGlobalFlags())
-  } catch (err) {
-    next(err)
-  }
-})
+  }),
+)
 
-router.put('/', async (req, res, next) => {
-  try {
-    const result = flagsSchema.safeParse(req.body)
-    if (!result.success) {
-      res.status(400).json({ error: 'Invalid flags — expected object with boolean values' })
-      return
-    }
-    res.json(await flagController.updateGlobalFlags({ flags: result.data, actorId: null }))
-  } catch (err) {
-    next(err)
-  }
-})
+router.put(
+  '/',
+  validateBody(flagsSchema),
+  asyncHandler(async (req, res) => {
+    res.json(await flagController.updateGlobalFlags({ flags: req.body, actorId: null }))
+  }),
+)
 
 export { router as flagsRouter }

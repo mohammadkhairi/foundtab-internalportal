@@ -1,69 +1,58 @@
 import { Router } from 'express'
-import { z } from 'zod'
 import { validateBody } from '../middleware/validateBody'
+import { asyncHandler } from '../utils/asyncHandler'
+import { planSchema, featureOverridesSchema } from '../request/orgs'
 import * as orgController from '../controllers/orgController'
 
 const router = Router()
 
-router.get('/', async (_req, res, next) => {
-  try {
+router.get(
+  '/',
+  asyncHandler(async (_req, res) => {
     res.json(await orgController.listOrgs())
-  } catch (err) {
-    next(err)
-  }
-})
+  }),
+)
 
-router.get('/:id', async (req, res, next) => {
-  try {
-    res.json(await orgController.getOrg({ id: String(req.params['id']) }))
-  } catch (err) {
-    next(err)
-  }
-})
+router.get(
+  '/:id',
+  asyncHandler(async (req, res) => {
+    res.json(await orgController.getOrg({ id: req.params['id'] as string }))
+  }),
+)
 
-const planSchema = z.object({ plan: z.string().min(1) }).strict()
-const featureOverridesSchema = z.record(z.string(), z.boolean())
-
-router.patch('/:id/plan', validateBody(planSchema), async (req, res, next) => {
-  try {
-    const body = req.body as z.infer<typeof planSchema>
+router.patch(
+  '/:id/plan',
+  validateBody(planSchema),
+  asyncHandler(async (req, res) => {
     res.json(
       await orgController.updateOrgPlan({
-        id: String(req.params['id']),
-        plan: body.plan,
+        id: req.params['id'] as string,
+        plan: (req.body as typeof planSchema._type).plan,
         actorId: null,
       }),
     )
-  } catch (err) {
-    next(err)
-  }
-})
+  }),
+)
 
-router.get('/:id/feature-overrides', async (req, res, next) => {
-  try {
-    res.json(await orgController.getOrgFeatureOverrides({ id: String(req.params['id']) }))
-  } catch (err) {
-    next(err)
-  }
-})
+router.get(
+  '/:id/feature-overrides',
+  asyncHandler(async (req, res) => {
+    res.json(await orgController.getOrgFeatureOverrides({ id: req.params['id'] as string }))
+  }),
+)
 
-router.put('/:id/feature-overrides', async (req, res, next) => {
-  try {
-    const result = featureOverridesSchema.safeParse(req.body)
-    if (!result.success) {
-      res.status(400).json({ error: 'Invalid feature overrides — expected object with boolean values' })
-      return
-    }
+router.put(
+  '/:id/feature-overrides',
+  validateBody(featureOverridesSchema),
+  asyncHandler(async (req, res) => {
     res.json(
       await orgController.updateOrgFeatureOverrides({
-        id: String(req.params['id']),
-        overrides: result.data,
+        id: req.params['id'] as string,
+        overrides: req.body,
         actorId: null,
       }),
     )
-  } catch (err) {
-    next(err)
-  }
-})
+  }),
+)
 
 export { router as orgsRouter }

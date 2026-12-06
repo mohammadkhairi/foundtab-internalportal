@@ -1,69 +1,62 @@
 import { Router } from 'express'
 import { validateBody } from '../middleware/validateBody'
+import { asyncHandler } from '../utils/asyncHandler'
 import { createPortalUserSchema, setActiveSchema, setRoleSchema } from '../request/portalUsers'
-import * as userRepository from '../repositories/userRepository'
-import * as userService from '../services/userService'
+import * as portalUsersController from '../controllers/portalUsersController'
 
 const router = Router()
 
-router.get('/', async (_req, res, next) => {
-  try {
-    const users = await userRepository.listUsers()
-    const safe = users.map(({ passwordHash: _, ...u }) => u)
-    res.json(safe)
-  } catch (err) {
-    next(err)
-  }
-})
+router.get(
+  '/',
+  asyncHandler(async (_req, res) => {
+    res.json(await portalUsersController.list())
+  }),
+)
 
-router.post('/', validateBody(createPortalUserSchema), async (req, res, next) => {
-  try {
-    const { name, email, password, role } = req.body as typeof createPortalUserSchema._type
-    const callerEmail = req.headers['x-caller-email'] as string | undefined
-    const caller = callerEmail ? await userRepository.findByEmail({ email: callerEmail }) : null
-    if (role === 'SUPERADMIN' && caller?.role !== 'SUPERADMIN') {
-      res.status(403).json({ error: 'FORBIDDEN', message: 'Only a superadmin can create a superadmin user' })
+router.post(
+  '/',
+  validateBody(createPortalUserSchema),
+  asyncHandler(async (req, res) => {
+    const result = await portalUsersController.create({
+      ...(req.body as typeof createPortalUserSchema._type),
+      callerEmail: req.headers['x-caller-email'] as string | undefined,
+    })
+    if (!result.ok) {
+      const status = result.error === 'FORBIDDEN' ? 403 : 409
+      res.status(status).json({ error: result.error, message: result.message })
       return
     }
-    const existing = await userRepository.findByEmail({ email })
-    if (existing) {
-      res.status(409).json({ error: 'EMAIL_TAKEN', message: 'A user with this email already exists' })
-      return
-    }
-    const user = await userService.createAdminUser({ name, email, password, role })
-    const { passwordHash: _, ...safe } = user
-    res.status(201).json(safe)
-  } catch (err) {
-    next(err)
-  }
-})
+    res.status(201).json(result.user)
+  }),
+)
 
-router.patch('/:id/active', validateBody(setActiveSchema), async (req, res, next) => {
-  try {
-    const { id } = req.params as { id: string }
-    const { isActive } = req.body as typeof setActiveSchema._type
-    await userRepository.setUserActive({ id, isActive })
+router.patch(
+  '/:id/active',
+  validateBody(setActiveSchema),
+  asyncHandler(async (req, res) => {
+    await portalUsersController.setActive({
+      id: req.params['id'] as string,
+      ...(req.body as typeof setActiveSchema._type),
+    })
     res.json({ ok: true })
-  } catch (err) {
-    next(err)
-  }
-})
+  }),
+)
 
-router.patch('/:id/role', validateBody(setRoleSchema), async (req, res, next) => {
-  try {
-    const { id } = req.params as { id: string }
-    const { role } = req.body as typeof setRoleSchema._type
-    const callerEmail = req.headers['x-caller-email'] as string | undefined
-    const caller = callerEmail ? await userRepository.findByEmail({ email: callerEmail }) : null
-    if (role === 'SUPERADMIN' && caller?.role !== 'SUPERADMIN') {
-      res.status(403).json({ error: 'FORBIDDEN', message: 'Only a superadmin can promote to superadmin' })
+router.patch(
+  '/:id/role',
+  validateBody(setRoleSchema),
+  asyncHandler(async (req, res) => {
+    const result = await portalUsersController.setRole({
+      id: req.params['id'] as string,
+      ...(req.body as typeof setRoleSchema._type),
+      callerEmail: req.headers['x-caller-email'] as string | undefined,
+    })
+    if (!result.ok) {
+      res.status(403).json({ error: result.error, message: result.message })
       return
     }
-    await userRepository.updateUserRole({ id, role })
     res.json({ ok: true })
-  } catch (err) {
-    next(err)
-  }
-})
+  }),
+)
 
 export { router as portalUsersRouter }
