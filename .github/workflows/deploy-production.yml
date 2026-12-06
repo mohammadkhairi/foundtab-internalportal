@@ -51,6 +51,7 @@ jobs:
     name: Deploy Web (production)
     runs-on: ubuntu-latest
     environment: production
+    needs: [deploy-api]
 
     steps:
       - uses: actions/checkout@v4
@@ -63,7 +64,7 @@ jobs:
       - name: Ensure production env vars on Vercel
         run: |
           set_env() {
-            printf '%s' "$2" | vercel env add "$1" --environment=production --force 2>&1 | grep -v 'deprecated' || true
+            printf '%s' "$2" | vercel env add "$1" --environment=production --force 2>&1 | grep -v 'deprecated'
           }
           set_env NEXTAUTH_URL               "${{ secrets.NEXTAUTH_URL }}"
           set_env NEXTAUTH_SECRET            "${{ secrets.NEXTAUTH_SECRET }}"

@@ -63,7 +63,7 @@ jobs:
       - name: Ensure staging env vars on Vercel
         run: |
           set_env() {
-            printf '%s' "$2" | vercel env add "$1" --environment=preview --force 2>&1 | grep -v 'deprecated' || true
+            printf '%s' "$2" | vercel env add "$1" --environment=preview --force 2>&1 | grep -v 'deprecated'
           }
           set_env NEXTAUTH_URL               "${{ secrets.NEXTAUTH_URL }}"
           set_env NEXTAUTH_SECRET            "${{ secrets.NEXTAUTH_SECRET }}"
@@ -88,6 +88,9 @@ jobs:
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
 
       - name: Alias to staging-portal.foundtab.com
-        run: vercel alias set ${{ steps.deploy.outputs.url }} staging-portal.foundtab.com --scope foundtab
+        run: |
+          DEPLOY_URL="${{ steps.deploy.outputs.url }}"
+          if [ -z "$DEPLOY_URL" ]; then echo "No deploy URL — skipping alias"; exit 0; fi
+          vercel alias set "$DEPLOY_URL" staging-portal.foundtab.com --scope foundtab
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}

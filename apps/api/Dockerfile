@@ -15,4 +15,5 @@ COPY --from=build /app/src/db/migrations ./src/db/migrations
 COPY start.sh ./start.sh
 RUN chmod +x start.sh
 EXPOSE 4000
-CMD ["sh", "start.sh"]
+USER node
+CMD ["./start.sh"]

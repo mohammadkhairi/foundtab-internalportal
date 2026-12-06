@@ -19,8 +19,9 @@ router.get('/', async (_req, res, next) => {
 router.post('/', validateBody(createPortalUserSchema), async (req, res, next) => {
   try {
     const { name, email, password, role } = req.body as typeof createPortalUserSchema._type
-    const callerRole = req.headers['x-caller-role']
-    if (role === 'SUPERADMIN' && callerRole !== 'SUPERADMIN') {
+    const callerEmail = req.headers['x-caller-email'] as string | undefined
+    const caller = callerEmail ? await userRepository.findByEmail({ email: callerEmail }) : null
+    if (role === 'SUPERADMIN' && caller?.role !== 'SUPERADMIN') {
       res.status(403).json({ error: 'FORBIDDEN', message: 'Only a superadmin can create a superadmin user' })
       return
     }
@@ -52,8 +53,9 @@ router.patch('/:id/role', validateBody(setRoleSchema), async (req, res, next) =>
   try {
     const { id } = req.params as { id: string }
     const { role } = req.body as typeof setRoleSchema._type
-    const callerRole = req.headers['x-caller-role']
-    if (role === 'SUPERADMIN' && callerRole !== 'SUPERADMIN') {
+    const callerEmail = req.headers['x-caller-email'] as string | undefined
+    const caller = callerEmail ? await userRepository.findByEmail({ email: callerEmail }) : null
+    if (role === 'SUPERADMIN' && caller?.role !== 'SUPERADMIN') {
       res.status(403).json({ error: 'FORBIDDEN', message: 'Only a superadmin can promote to superadmin' })
       return
     }

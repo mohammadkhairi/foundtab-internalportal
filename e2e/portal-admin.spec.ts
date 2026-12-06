@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test'
 
-const ADMIN_EMAIL = 'admin@foundtab.com'
-const ADMIN_PASSWORD = 'FoundTab@Admin2024!'
-const ADMIN_NAME = 'Admin'
+const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? 'admin@foundtab.com'
+const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? 'FoundTab@Admin2024!'
+const ADMIN_NAME = process.env.E2E_ADMIN_NAME ?? 'Admin'
 
 // Use pressSequentially so React onChange fires for each character
 async function fillPassword(page: import('@playwright/test').Page, placeholder: string, value: string) {
@@ -171,8 +171,7 @@ test.describe('Feature flag management', () => {
     const resp = await page.request.post(`/api/admin/orgs/${orgId}/feature-overrides`, {
       data: { moduleKey: 'inventory', enabled: true },
     })
-    // 200 means stored; 500 means backend not wired (acceptable in local dev)
-    expect([200, 500]).toContain(resp.status())
+    expect(resp.status()).toBe(200)
   })
 
   test('global feature flags load', async ({ page }) => {
@@ -219,9 +218,10 @@ test.describe('Portal user management', () => {
       },
     })
     expect(resp.status()).toBe(201)
-    const created = await resp.json() as { role: string; email: string }
+    const created = await resp.json() as { id: string; role: string; email: string }
     expect(created.role).toBe('ADMIN')
     expect(created.email).toBe(email)
+    // TODO: add cleanup once DELETE /api/admin/portal-users/:id route is implemented
   })
 
   test('SUPERADMIN can deactivate a portal user', async ({ page }) => {

@@ -22,6 +22,7 @@ router.get('/:id', async (req, res, next) => {
 })
 
 const planSchema = z.object({ plan: z.string().min(1) }).strict()
+const featureOverridesSchema = z.record(z.string(), z.boolean())
 
 router.patch('/:id/plan', validateBody(planSchema), async (req, res, next) => {
   try {
@@ -48,10 +49,15 @@ router.get('/:id/feature-overrides', async (req, res, next) => {
 
 router.put('/:id/feature-overrides', async (req, res, next) => {
   try {
+    const result = featureOverridesSchema.safeParse(req.body)
+    if (!result.success) {
+      res.status(400).json({ error: 'Invalid feature overrides — expected object with boolean values' })
+      return
+    }
     res.json(
       await orgController.updateOrgFeatureOverrides({
         id: String(req.params['id']),
-        overrides: req.body as unknown,
+        overrides: result.data,
         actorId: null,
       }),
     )
