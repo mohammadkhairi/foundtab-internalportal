@@ -1,17 +1,10 @@
 export const dynamic = 'force-dynamic'
 
 import { adminFetch } from '@/lib/adminApi'
+import { PLAN_COLORS, STATUS_COLORS } from '@/config/constants'
+import type { Org } from '@/types'
 import Link from 'next/link'
 import CreateOrgModal from './CreateOrgModal'
-
-type Org = {
-  id: string
-  name: string
-  plan: string
-  status: string
-  memberCount: number
-  createdAt: string
-}
 
 type ListResponse = {
   items: Org[]
@@ -20,20 +13,6 @@ type ListResponse = {
   pageSize: number
 }
 
-const PLAN_COLORS: Record<string, string> = {
-  TRIAL:   'bg-gray-100 text-gray-600',
-  STARTER: 'bg-brand-100 text-brand-700',
-  GROWTH:  'bg-emerald-100 text-emerald-700',
-  ADVANCE: 'bg-violet-100 text-violet-700',
-  PRO:     'bg-amber-100 text-amber-700',
-}
-
-const STATUS_COLORS: Record<string, string> = {
-  ACTIVE:    'bg-green-100 text-green-700',
-  TRIAL:     'bg-amber-100 text-amber-700',
-  SUSPENDED: 'bg-red-100 text-red-600',
-  DELETED:   'bg-gray-100 text-gray-500',
-}
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' })

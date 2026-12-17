@@ -2,17 +2,9 @@ export const dynamic = 'force-dynamic'
 
 import { getServerSession } from 'next-auth'
 import { adminFetch } from '@/lib/adminApi'
+import type { PortalUser } from '@/types'
 import { InviteUserModal } from './InviteUserModal'
 import { UserRowActions } from './UserRowActions'
-
-type PortalUser = {
-  id: string
-  name: string
-  email: string
-  role: 'ADMIN' | 'SUPERADMIN'
-  isActive: boolean
-  createdAt: string
-}
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' })

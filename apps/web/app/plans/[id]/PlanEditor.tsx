@@ -1,25 +1,17 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import type { Plan, PlanModule, FeatureRow } from '@/types'
 
-type PlanModule = {
-  id: string
-  planId: string
-  moduleKey: string
-  enabled: boolean
-}
-
-type Plan = {
-  id: string
-  key: string
-  label: string
-  tierOrder: number
-  description: string | null
-  isActive: boolean
-  monthlyPrice: string | null
-  yearlyPrice: string | null
-  modules: PlanModule[]
+const MODULE_SECTION_LABELS: Record<string, string> = {
+  purchases:    'Purchases',
+  orders:       'Sales / Orders',
+  rawMaterials: 'Raw Materials',
+  products:     'Products / SKU',
+  recipes:      'Recipes / Costing',
+  productions:  'Productions',
+  dashboard:    'Dashboard',
 }
 
 const MODULE_LABELS: Record<string, string> = {
@@ -73,6 +65,16 @@ export default function PlanEditor({ plan }: { plan: Plan }) {
   const [modules, setModules] = useState(plan.modules)
   const [togglingKey, setTogglingKey] = useState<string | null>(null)
   const [moduleError, setModuleError] = useState<string | null>(null)
+
+  const [features, setFeatures] = useState<FeatureRow[]>([])
+  const [togglingFeatureKey, setTogglingFeatureKey] = useState<string | null>(null)
+  const [featureError, setFeatureError] = useState<string | null>(null)
+
+  useEffect(() => {
+    void fetch(`/api/admin/plans/${plan.id}/features`)
+      .then((r) => r.json())
+      .then((data: unknown) => { if (Array.isArray(data)) setFeatures(data as FeatureRow[]) })
+  }, [plan.id])
 
   const [addModuleOpen, setAddModuleOpen] = useState(false)
   const [moduleSearch, setModuleSearch] = useState('')
@@ -132,6 +134,27 @@ export default function PlanEditor({ plan }: { plan: Plan }) {
       )
     } finally {
       setTogglingKey(null)
+    }
+  }
+
+  async function toggleFeature(featureKey: string) {
+    const current = features.find((f) => f.key === featureKey)?.enabled ?? false
+    const next = !current
+    setTogglingFeatureKey(featureKey)
+    setFeatureError(null)
+    setFeatures((prev) => prev.map((f) => f.key === featureKey ? { ...f, enabled: next } : f))
+    try {
+      const res = await fetch('/api/admin/plans/feature-access', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ planId: plan.id, featureKey, enabled: next }),
+      })
+      if (!res.ok) throw new Error('Failed')
+    } catch {
+      setFeatureError(`Failed to update feature`)
+      setFeatures((prev) => prev.map((f) => f.key === featureKey ? { ...f, enabled: current } : f))
+    } finally {
+      setTogglingFeatureKey(null)
     }
   }
 
@@ -309,6 +332,63 @@ const enabledCount = modules.filter((m) => m.enabled).length
           })}
         </ul>
       </div>
+
+      {/* Feature access */}
+      {features.length > 0 && (
+        <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+          <div className="px-5 py-4 border-b border-gray-100 bg-gray-50 flex items-center justify-between">
+            <div>
+              <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Feature access</h2>
+              <p className="text-xs text-gray-400 mt-0.5">{features.filter((f) => f.enabled).length} / {features.length} features enabled</p>
+            </div>
+          </div>
+
+          {featureError && (
+            <div className="mx-5 mt-3 bg-red-50 border border-red-200 rounded-xl p-2 text-xs text-red-700">{featureError}</div>
+          )}
+
+          {Object.entries(
+            features.reduce<Record<string, FeatureRow[]>>((acc, f) => {
+              const mod = f.moduleKey
+              if (!acc[mod]) acc[mod] = []
+              acc[mod].push(f)
+              return acc
+            }, {}),
+          ).map(([moduleKey, rows]) => (
+            <div key={moduleKey}>
+              <div className="px-5 py-2 bg-gray-50 border-b border-gray-100">
+                <span className="text-xs font-semibold text-gray-600">
+                  {MODULE_SECTION_LABELS[moduleKey] ?? moduleKey}
+                </span>
+              </div>
+              <ul className="divide-y divide-gray-100">
+                {rows.map((f) => {
+                  const isToggling = togglingFeatureKey === f.key
+                  return (
+                    <li key={f.key} className="flex items-center justify-between px-5 py-2.5">
+                      <div>
+                        <span className="text-sm text-gray-900">{f.label}</span>
+                        <span className="ml-2 text-xs text-gray-400 font-mono">{f.key}</span>
+                      </div>
+                      <button
+                        role="switch"
+                        aria-checked={f.enabled}
+                        onClick={() => void toggleFeature(f.key)}
+                        disabled={isToggling}
+                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-brand-400 disabled:opacity-60 ${
+                          f.enabled ? 'bg-emerald-500' : 'bg-gray-300'
+                        }`}
+                      >
+                        <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${f.enabled ? 'translate-x-6' : 'translate-x-1'}`} />
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Add module modal */}
       {addModuleOpen && (

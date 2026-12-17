@@ -1,22 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-
-type PlanModule = {
-  id: string
-  planId: string
-  moduleKey: string
-  enabled: boolean
-}
-
-type Plan = {
-  id: string
-  key: string
-  label: string
-  tierOrder: number
-  description: string
-  modules: PlanModule[]
-}
+import { PLAN_TEXT_COLORS } from '@/config/constants'
+import type { Plan } from '@/types'
 
 const MODULE_LABELS: Record<string, string> = {
   dashboard:          'Summary Dashboard',
@@ -43,13 +29,6 @@ const MODULE_LABELS: Record<string, string> = {
 
 const MODULE_KEYS = Object.keys(MODULE_LABELS)
 
-const PLAN_COLORS: Record<string, string> = {
-  TRIAL:   'text-gray-600',
-  STARTER: 'text-brand-700',
-  GROWTH:  'text-emerald-700',
-  ADVANCE: 'text-violet-700',
-  PRO:     'text-amber-700',
-}
 
 export default function PlansMatrix({ initialPlans }: { initialPlans: Plan[] }) {
   const [plans, setPlans] = useState(initialPlans)
@@ -130,7 +109,7 @@ export default function PlansMatrix({ initialPlans }: { initialPlans: Plan[] }) 
               </th>
               {sortedPlans.map((plan) => (
                 <th key={plan.id} className="px-4 py-3 text-center min-w-[90px]">
-                  <div className={`text-xs font-bold uppercase tracking-wide ${PLAN_COLORS[plan.key] ?? 'text-gray-700'}`}>
+                  <div className={`text-xs font-bold uppercase tracking-wide ${PLAN_TEXT_COLORS[plan.key] ?? 'text-gray-700'}`}>
                     {plan.label}
                   </div>
                   <div className="text-xs text-gray-400 font-normal mt-0.5 normal-case tracking-normal">

@@ -1,6 +1,8 @@
 export const dynamic = 'force-dynamic'
 
 import { adminFetch } from '@/lib/adminApi'
+import { PLAN_COLORS, STATUS_COLORS } from '@/config/constants'
+import type { Org } from '@/types'
 import Link from 'next/link'
 import PlanControl from './PlanControl'
 import StatusControl from './StatusControl'
@@ -9,26 +11,6 @@ import OrgUserActions from './OrgUserActions'
 import AddMemberButton from './AddMemberButton'
 import InvoiceSection from './InvoiceSection'
 
-type Org = {
-  id: string
-  clerkOrgId: string
-  name: string
-  slug: string
-  plan: string
-  status: string
-  billingCycle: 'MONTHLY' | 'YEARLY' | null
-  industry: string | null
-  subIndustry: string | null
-  registrationNumber: string | null
-  address: string | null
-  contactNumber: string | null
-  contactEmail: string | null
-  website: string | null
-  trialEndsAt: string | null
-  deletedAt: string | null
-  createdAt: string
-  updatedAt: string
-}
 
 type OrgUser = {
   id: string
@@ -43,7 +25,7 @@ type OrgUser = {
 type AuditEntry = {
   id: string
   orgId: string
-  clerkUserId: string
+  userId: string
   action: string
   entityType: string
   entityId: string | null
@@ -80,20 +62,6 @@ function InfoRow({ label, value }: { label: string; value: string | number | nul
   )
 }
 
-const PLAN_COLORS: Record<string, string> = {
-  TRIAL:   'bg-gray-100 text-gray-600',
-  STARTER: 'bg-brand-100 text-brand-700',
-  GROWTH:  'bg-emerald-100 text-emerald-700',
-  ADVANCE: 'bg-violet-100 text-violet-700',
-  PRO:     'bg-amber-100 text-amber-700',
-}
-
-const STATUS_COLORS: Record<string, string> = {
-  ACTIVE:    'bg-green-100 text-green-700',
-  TRIAL:     'bg-amber-100 text-amber-700',
-  SUSPENDED: 'bg-red-100 text-red-600',
-  DELETED:   'bg-gray-100 text-gray-500',
-}
 
 const ROLE_COLORS: Record<string, string> = {
   OWNER:  'bg-violet-100 text-violet-700',
@@ -143,7 +111,6 @@ export default async function OrgDetailPage({ params }: { params: Promise<{ id: 
       <div className="bg-white rounded-2xl border border-gray-200 p-4">
         <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Organisation info</h2>
         <InfoRow label="ID" value={org.id} />
-        <InfoRow label="Clerk ID" value={org.clerkOrgId} />
         <InfoRow label="Slug" value={org.slug} />
         <InfoRow label="Billing cycle" value={org.billingCycle} />
         <InfoRow label="Industry" value={org.industry} />
@@ -239,7 +206,7 @@ export default async function OrgDetailPage({ params }: { params: Promise<{ id: 
                   <p className="text-sm font-medium text-gray-900">{entry.action}</p>
                   <p className="text-xs text-gray-500 mt-0.5">
                     {entry.entityType}{entry.entityId ? ` · ${entry.entityId}` : ''}
-                    {entry.clerkUserId ? ` · by ${entry.clerkUserId}` : ''}
+                    {entry.userId ? ` · by ${entry.userId}` : ''}
                   </p>
                 </div>
                 <span className="text-xs text-gray-400 whitespace-nowrap">

@@ -1,35 +1,10 @@
 export const dynamic = 'force-dynamic'
 
 import { adminFetch } from '@/lib/adminApi'
+import { PLAN_BADGE_COLORS } from '@/config/constants'
+import type { Plan } from '@/types'
 import Link from 'next/link'
 import AddPlanForm from './AddPlanForm'
-
-type PlanModule = {
-  id: string
-  planId: string
-  moduleKey: string
-  enabled: boolean
-}
-
-type Plan = {
-  id: string
-  key: string
-  label: string
-  tierOrder: number
-  description: string | null
-  isActive: boolean
-  monthlyPrice: string | null
-  yearlyPrice: string | null
-  modules: PlanModule[]
-}
-
-const PLAN_COLORS: Record<string, string> = {
-  TRIAL:   'bg-gray-100 text-gray-600 border-gray-200',
-  STARTER: 'bg-brand-50 text-brand-700 border-brand-200',
-  GROWTH:  'bg-emerald-50 text-emerald-700 border-emerald-200',
-  ADVANCE: 'bg-violet-50 text-violet-700 border-violet-200',
-  PRO:     'bg-amber-50 text-amber-700 border-amber-200',
-}
 
 export default async function PlansPage() {
   const plans = await adminFetch<Plan[]>('/api/admin/plans')
@@ -49,7 +24,7 @@ export default async function PlansPage() {
         {sorted.map((plan) => {
           const enabledCount = plan.modules.filter((m) => m.enabled).length
           const totalCount = plan.modules.length
-          const colorClass = PLAN_COLORS[plan.key] ?? 'bg-gray-50 text-gray-700 border-gray-200'
+          const colorClass = PLAN_BADGE_COLORS[plan.key] ?? 'bg-gray-50 text-gray-700 border-gray-200'
 
           return (
             <div
