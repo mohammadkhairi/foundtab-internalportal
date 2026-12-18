@@ -40,7 +40,7 @@ export default async function SettingsPage() {
             {Object.entries(stats.byPlan).map(([plan, count]) => (
               <div key={plan} className="flex justify-between items-center py-1">
                 <span className="text-sm text-gray-700 capitalize">{plan}</span>
-                <span className="text-sm font-semibold text-gray-900">{count} orgs</span>
+                <span className="text-sm font-semibold text-gray-900">{count} {count === 1 ? 'org' : 'orgs'}</span>
               </div>
             ))}
           </div>

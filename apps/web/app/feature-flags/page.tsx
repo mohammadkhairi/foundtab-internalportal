@@ -42,6 +42,7 @@ export default function FeatureFlagsPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
+  const [confirmDisableAll, setConfirmDisableAll] = useState(false)
 
   useEffect(() => {
     fetch('/api/admin/feature-flags')
@@ -101,9 +102,23 @@ export default function FeatureFlagsPage() {
             <button onClick={() => setAll(true)} className="text-xs font-medium text-brand-600 hover:text-brand-800 transition-colors">
               Enable all
             </button>
-            <button onClick={() => setAll(false)} className="text-xs font-medium text-red-500 hover:text-red-700 transition-colors">
-              Disable all
-            </button>
+            {confirmDisableAll ? (
+              <span className="flex items-center gap-2">
+                <span className="text-xs text-red-600 font-medium">Disable all modules?</span>
+                <button
+                  onClick={() => { setAll(false); setConfirmDisableAll(false) }}
+                  className="text-xs font-semibold text-red-600 hover:text-red-800 transition-colors"
+                >Yes</button>
+                <button
+                  onClick={() => setConfirmDisableAll(false)}
+                  className="text-xs font-medium text-gray-500 hover:text-gray-700 transition-colors"
+                >Cancel</button>
+              </span>
+            ) : (
+              <button onClick={() => setConfirmDisableAll(true)} className="text-xs font-medium text-red-500 hover:text-red-700 transition-colors">
+                Disable all
+              </button>
+            )}
           </div>
         </div>
         {MODULES.map((mod) => (
