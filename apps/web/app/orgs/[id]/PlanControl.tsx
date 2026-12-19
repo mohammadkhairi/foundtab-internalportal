@@ -2,25 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-
-const PLANS = ['TRIAL', 'STARTER', 'GROWTH', 'ADVANCE', 'PRO'] as const
-type Plan = typeof PLANS[number]
-
-const PLAN_LABELS: Record<Plan, string> = {
-  TRIAL:   'Trial',
-  STARTER: 'Starter',
-  GROWTH:  'Growth',
-  ADVANCE: 'Advance',
-  PRO:     'Pro',
-}
-
-const PLAN_COLORS: Record<Plan, string> = {
-  TRIAL:   'bg-gray-100 text-gray-600',
-  STARTER: 'bg-brand-100 text-brand-700',
-  GROWTH:  'bg-emerald-100 text-emerald-700',
-  ADVANCE: 'bg-violet-100 text-violet-700',
-  PRO:     'bg-amber-100 text-amber-700',
-}
+import { PLANS, PLAN_LABELS, PLAN_COLORS, type Plan } from '@/config/constants'
 
 export default function PlanControl({
   orgId,

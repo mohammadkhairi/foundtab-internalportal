@@ -2,8 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-
-const PLANS = ['TRIAL', 'STARTER', 'GROWTH', 'ADVANCE', 'PRO'] as const
+import { PLANS, PLAN_LABELS } from '@/config/constants'
 
 type FormState = {
   name: string
@@ -172,7 +171,7 @@ export default function CreateOrgForm() {
             className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 bg-white"
           >
             {PLANS.map((p) => (
-              <option key={p} value={p}>{p}</option>
+              <option key={p} value={p}>{PLAN_LABELS[p]}</option>
             ))}
           </select>
         </div>

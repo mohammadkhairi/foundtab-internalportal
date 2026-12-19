@@ -1,3 +1,15 @@
+export const PLANS = ['TRIAL', 'STARTER', 'GROWTH', 'ADVANCE', 'PRO'] as const
+export type Plan = typeof PLANS[number]
+
+/** Human-readable label for each plan key */
+export const PLAN_LABELS: Record<Plan, string> = {
+  TRIAL:   'Trial',
+  STARTER: 'Starter',
+  GROWTH:  'Growth',
+  ADVANCE: 'Advance',
+  PRO:     'Pro',
+}
+
 /** Pill badge with border — used on plan list cards */
 export const PLAN_BADGE_COLORS: Record<string, string> = {
   TRIAL:   'bg-gray-100 text-gray-600 border-gray-200',
