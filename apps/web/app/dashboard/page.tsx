@@ -1,5 +1,6 @@
 export const dynamic = 'force-dynamic'
 
+import Link from 'next/link'
 import { adminFetch } from '@/lib/adminApi'
 
 type PlatformStats = {
@@ -8,6 +9,17 @@ type PlatformStats = {
   trialOrgs: number
   byPlan: Record<string, number>
   mrrEstimate: number
+}
+
+type OverdueInvoice = {
+  id: string
+  orgId: string
+  orgName: string
+  invoiceNumber: string
+  amount: string
+  currency: string
+  dueDate: string | null
+  createdAt: string
 }
 
 function StatCard({ label, value }: { label: string; value: string | number }) {
@@ -19,12 +31,61 @@ function StatCard({ label, value }: { label: string; value: string | number }) {
   )
 }
 
+function fmtDate(iso: string | null) {
+  if (!iso) return '—'
+  return new Date(iso).toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+function daysOverdue(dueDate: string | null) {
+  if (!dueDate) return null
+  const days = Math.floor((Date.now() - new Date(dueDate).getTime()) / (1000 * 60 * 60 * 24))
+  return days > 0 ? days : null
+}
+
 export default async function SettingsPage() {
-  const stats = await adminFetch<PlatformStats>('/api/admin/stats')
+  const [stats, overdue] = await Promise.all([
+    adminFetch<PlatformStats>('/api/admin/stats'),
+    adminFetch<OverdueInvoice[]>('/api/admin/invoices/overdue').catch(() => [] as OverdueInvoice[]),
+  ])
 
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
+
+      {overdue.length > 0 && (
+        <div className="bg-red-50 border border-red-200 rounded-2xl p-4">
+          <div className="flex items-center gap-2 mb-3">
+            <span className="text-red-600 text-lg">⚠️</span>
+            <h2 className="text-sm font-semibold text-red-800">
+              {overdue.length} overdue invoice{overdue.length > 1 ? 's' : ''} — action required
+            </h2>
+          </div>
+          <div className="space-y-2">
+            {overdue.map((inv) => {
+              const days = daysOverdue(inv.dueDate)
+              return (
+                <div key={inv.id} className="flex items-center justify-between bg-white rounded-xl border border-red-100 px-4 py-2.5 gap-4">
+                  <div className="min-w-0">
+                    <Link href={`/orgs/${inv.orgId}`} className="text-sm font-semibold text-gray-900 hover:text-brand-600 truncate block">
+                      {inv.orgName}
+                    </Link>
+                    <p className="text-xs text-gray-500">
+                      {inv.invoiceNumber} · {inv.currency} {parseFloat(inv.amount).toFixed(2)} · due {fmtDate(inv.dueDate)}
+                      {days !== null && <span className="text-red-600 font-medium"> ({days}d overdue)</span>}
+                    </p>
+                  </div>
+                  <Link
+                    href={`/orgs/${inv.orgId}`}
+                    className="flex-shrink-0 text-xs font-semibold text-red-600 border border-red-200 rounded-lg px-3 py-1.5 hover:bg-red-50 transition-colors"
+                  >
+                    View org →
+                  </Link>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         <StatCard label="Total orgs" value={stats.totalOrgs} />
