@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { validateBody } from '../middleware/validateBody'
 import { asyncHandler } from '../utils/asyncHandler'
-import { planSchema, featureOverridesSchema } from '../request/orgs'
+import { planSchema, featureOverridesSchema, singleFeatureOverrideSchema } from '../request/orgs'
 import * as orgController from '../controllers/orgController'
 
 const router = Router()
@@ -10,6 +10,14 @@ router.get(
   '/',
   asyncHandler(async (_req, res) => {
     res.json(await orgController.listOrgs())
+  }),
+)
+
+router.post(
+  '/',
+  asyncHandler(async (req, res) => {
+    const org = await orgController.createOrg(req.body)
+    res.status(201).json(org)
   }),
 )
 
@@ -49,6 +57,20 @@ router.put(
       await orgController.updateOrgFeatureOverrides({
         id: req.params['id'] as string,
         overrides: req.body,
+        actorId: null,
+      }),
+    )
+  }),
+)
+
+router.post(
+  '/:id/feature-overrides',
+  validateBody(singleFeatureOverrideSchema),
+  asyncHandler(async (req, res) => {
+    res.json(
+      await orgController.setOrgFeatureOverride({
+        id: req.params['id'] as string,
+        override: req.body as { feature: string; enabled: boolean },
         actorId: null,
       }),
     )

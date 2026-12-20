@@ -1,8 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { PLANS, PLAN_LABELS, PLAN_COLORS, type Plan } from '@/config/constants'
+
+type PlanMeta = { key: string; methodology: 'NAME_ONLY' | 'PRODUCT_RECORDS' | null }
 
 export default function PlanControl({
   orgId,
@@ -19,6 +21,21 @@ export default function PlanControl({
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
+  const [planMetas, setPlanMetas] = useState<PlanMeta[]>([])
+
+  useEffect(() => {
+    void fetch('/api/admin/plans')
+      .then((r) => r.json())
+      .then((data: unknown) => {
+        if (!Array.isArray(data)) return
+        setPlanMetas((data as PlanMeta[]).map((p) => ({ key: p.key, methodology: p.methodology ?? 'NAME_ONLY' })))
+      })
+      .catch(() => {})
+  }, [])
+
+  const selectedMethodology = planMetas.find((p) => p.key === selected)?.methodology ?? null
+  const currentMethodology = planMetas.find((p) => p.key === currentPlan)?.methodology ?? null
+  const upgradingToProductRecords = selectedMethodology === 'PRODUCT_RECORDS' && currentMethodology !== 'PRODUCT_RECORDS'
 
   const hasChanged = selected !== currentPlan || (selected === 'TRIAL' && currentPlan === 'TRIAL')
 
@@ -87,6 +104,25 @@ export default function PlanControl({
       {currentPlan === 'TRIAL' && currentTrialEndsAt && selected !== 'TRIAL' && (
         <p className="text-xs text-gray-400 mb-3">
           Current trial expires {new Date(currentTrialEndsAt).toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' })}
+        </p>
+      )}
+
+      {upgradingToProductRecords && (
+        <div className="mb-4 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5 text-xs text-amber-800 space-y-1">
+          <p className="font-semibold">This plan uses Product Records mode.</p>
+          <p>Once saved, the org will see a setup checklist in the app:</p>
+          <ol className="list-decimal list-inside space-y-0.5 text-amber-700">
+            <li>Create products (SKUs)</li>
+            <li>Add recipes to products</li>
+            <li>Set up catalogue items</li>
+          </ol>
+          <p className="text-amber-600">The org can continue using Name Only mode until they complete setup.</p>
+        </div>
+      )}
+
+      {selectedMethodology && (
+        <p className="text-xs text-gray-400 mb-3">
+          Mode: <span className="font-medium">{selectedMethodology === 'PRODUCT_RECORDS' ? 'Product Records' : 'Name Only'}</span>
         </p>
       )}
 

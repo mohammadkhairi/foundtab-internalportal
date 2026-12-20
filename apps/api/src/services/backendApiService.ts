@@ -41,6 +41,10 @@ export async function listOrgs() {
   return request<unknown>({ method: 'GET', path: '/api/admin/orgs' })
 }
 
+export async function createOrg(body: unknown) {
+  return request<unknown>({ method: 'POST', path: '/api/admin/orgs', body })
+}
+
 export async function getOrg({ id }: { id: string }) {
   return request<unknown>({ method: 'GET', path: `/api/admin/orgs/${id}` })
 }
@@ -64,6 +68,20 @@ export async function updateOrgFeatureOverrides({
     method: 'PUT',
     path: `/api/admin/orgs/${id}/feature-overrides`,
     body: overrides,
+  })
+}
+
+export async function setOrgFeatureOverride({
+  id,
+  override,
+}: {
+  id: string
+  override: { feature: string; enabled: boolean; expiresAt?: string }
+}) {
+  return request<unknown>({
+    method: 'POST',
+    path: `/api/admin/orgs/${id}/feature-overrides`,
+    body: override,
   })
 }
 

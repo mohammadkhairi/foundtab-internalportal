@@ -108,8 +108,8 @@ test.describe('Plan management', () => {
     }
 
     const org = orgs[0]
-    const originalPlan: string = org.plan ?? 'FREE'
-    const targetPlan = originalPlan === 'STARTER' ? 'FREE' : 'STARTER'
+    const originalPlan: string = org.plan ?? 'TRIAL'
+    const targetPlan = originalPlan === 'STARTER' ? 'GROWTH' : 'STARTER'
 
     // Change plan — response is the updated org
     const patchResp = await page.request.patch(`/api/admin/orgs/${org.id}/plan`, {
@@ -165,11 +165,10 @@ test.describe('Feature flag management', () => {
 
     const orgId = orgs[0].id
 
-    // The PUT /api/admin/orgs/:id/feature-overrides endpoint on the portal API accepts
-    // req.body as unknown and passes it to orgController.updateOrgFeatureOverrides.
-    // The web exposes this as POST /api/admin/orgs/:id/feature-overrides (see route.ts).
+    // POST /api/admin/orgs/:id/feature-overrides sets a single feature override.
+    // The backend expects { feature: string, enabled: boolean }.
     const resp = await page.request.post(`/api/admin/orgs/${orgId}/feature-overrides`, {
-      data: { moduleKey: 'inventory', enabled: true },
+      data: { feature: 'ocr', enabled: true },
     })
     expect(resp.status()).toBe(200)
   })
@@ -254,9 +253,9 @@ test.describe('Portal user management', () => {
     expect(found?.isActive).toBe(false)
   })
 
-  test('Clerk user search endpoint exists (not 404)', async ({ page }) => {
+  test('user search endpoint exists (not 404)', async ({ page }) => {
     const resp = await page.request.get('/api/admin/users/search?q=test')
-    // 200 = works; 500 = Clerk keys not configured locally — both acceptable
+    // 200 = works; 500 = backend not configured locally — both acceptable
     // 404 would mean the route doesn't exist at all, which is the failure case
     expect(resp.status()).not.toBe(404)
   })

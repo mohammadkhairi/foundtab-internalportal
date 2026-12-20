@@ -7,7 +7,7 @@ export default function NewOrgPage() {
       <div className="mb-6">
         <Link href="/orgs" className="text-sm text-brand-600 hover:text-brand-800">&larr; Organisations</Link>
         <h1 className="text-2xl font-bold text-gray-900 mt-1">New Organisation</h1>
-        <p className="text-sm text-gray-500 mt-0.5">Create an organisation manually without Clerk.</p>
+        <p className="text-sm text-gray-500 mt-0.5">Create an organisation manually.</p>
       </div>
       <CreateOrgForm />
     </div>

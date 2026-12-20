@@ -1,4 +1,4 @@
-import express from 'express'
+import express, { type Request, type Response, type NextFunction } from 'express'
 import { requirePortalSecret } from './middleware/requirePortalSecret'
 import { orgsRouter } from './routes/orgs'
 import { plansRouter } from './routes/plans'
@@ -7,6 +7,7 @@ import { proxyRouter } from './routes/proxy'
 import { authRouter } from './routes/auth'
 import { jobsRouter } from './routes/jobs'
 import { portalUsersRouter } from './routes/portalUsers'
+import { isBackendApiError } from './services/backendApiService'
 
 export function createApp() {
   const app = express()
@@ -29,6 +30,17 @@ export function createApp() {
 
   // Catch-all proxy for anything not handled above
   app.use('/', proxyRouter)
+
+  // JSON error handler — must be last, after all routes
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (isBackendApiError(err)) {
+      res.status(err.status).json({ error: err.message })
+      return
+    }
+    const message = err instanceof Error ? err.message : 'Internal server error'
+    res.status(500).json({ error: message })
+  })
 
   return app
 }

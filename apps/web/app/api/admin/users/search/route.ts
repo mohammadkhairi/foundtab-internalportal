@@ -2,7 +2,7 @@ import { getServerSession } from 'next-auth'
 import { NextResponse } from 'next/server'
 import { adminFetch } from '@/lib/adminApi'
 
-type ClerkUser = {
+type UserSearchResult = {
   id: string
   firstName: string | null
   lastName: string | null
@@ -16,7 +16,7 @@ export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url)
     const q = searchParams.get('q') ?? ''
-    const data = await adminFetch<ClerkUser[]>(`/api/admin/users/search?q=${encodeURIComponent(q)}`)
+    const data = await adminFetch<UserSearchResult[]>(`/api/admin/users/search?q=${encodeURIComponent(q)}`)
     return NextResponse.json(data)
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Failed'

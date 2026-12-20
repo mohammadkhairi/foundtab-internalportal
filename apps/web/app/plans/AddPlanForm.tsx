@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 
-const EMPTY_FORM = { key: '', label: '', tierOrder: '', description: '', monthlyPrice: '', yearlyPrice: '' }
+const EMPTY_FORM = { key: '', label: '', tierOrder: '', description: '', methodology: 'NAME_ONLY' as 'NAME_ONLY' | 'PRODUCT_RECORDS', monthlyPrice: '', yearlyPrice: '' }
 
 export default function AddPlanForm() {
   const router = useRouter()
@@ -12,7 +12,7 @@ export default function AddPlanForm() {
   const [error, setError] = useState<string | null>(null)
   const [form, setForm] = useState(EMPTY_FORM)
 
-  function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
+  function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) {
     const { name, value } = e.target
     setForm((prev) => ({ ...prev, [name]: name === 'key' ? value.toUpperCase() : value }))
   }
@@ -36,6 +36,7 @@ export default function AddPlanForm() {
           label: form.label,
           tierOrder: Number(form.tierOrder),
           description: form.description || undefined,
+          methodology: form.methodology,
           monthlyPrice: form.monthlyPrice || undefined,
           yearlyPrice: form.yearlyPrice || undefined,
         }),
@@ -121,6 +122,19 @@ export default function AddPlanForm() {
                   placeholder="Optional description"
                   className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 resize-none"
                 />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">Data Mode <span className="text-red-500">*</span></label>
+                <select
+                  name="methodology"
+                  value={form.methodology}
+                  onChange={handleChange}
+                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 bg-white"
+                >
+                  <option value="NAME_ONLY">Name Only — items are text strings</option>
+                  <option value="PRODUCT_RECORDS">Product Records — items link to product database</option>
+                </select>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
