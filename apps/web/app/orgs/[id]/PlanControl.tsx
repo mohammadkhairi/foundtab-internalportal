@@ -68,17 +68,17 @@ export default function PlanControl({
     <div className="bg-white rounded-2xl border border-gray-200 p-4">
       <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Subscription plan</h2>
       <div className="flex flex-wrap gap-2 mb-4">
-        {PLANS.map((plan) => (
+        {(planMetas.length > 0 ? planMetas.map((p) => p.key) : [...PLANS]).map((plan) => (
           <button
             key={plan}
-            onClick={() => { setSelected(plan); setSaved(false) }}
+            onClick={() => { setSelected(plan as Plan); setSaved(false) }}
             className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors ${
               selected === plan
-                ? `${PLAN_COLORS[plan]} border-transparent ring-2 ring-offset-1 ring-current`
+                ? `${PLAN_COLORS[plan] ?? 'bg-gray-100 text-gray-700'} border-transparent ring-2 ring-offset-1 ring-current`
                 : 'bg-gray-50 text-gray-500 border-gray-200 hover:bg-gray-100'
             }`}
           >
-            {PLAN_LABELS[plan]}
+            {PLAN_LABELS[plan as Plan] ?? plan}
           </button>
         ))}
       </div>
