@@ -11,6 +11,7 @@ const NAV = [
   { href: '/plans', label: 'Plans' },
   { href: '/feature-flags', label: 'Module Flags' },
   { href: '/users', label: 'Users' },
+  { href: '/settings', label: 'Settings' },
 ]
 
 export default function Sidebar() {

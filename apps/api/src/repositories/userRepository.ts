@@ -39,3 +39,10 @@ export async function updateUserRole({ id, role }: { id: string; role: PortalRol
     .set({ role, updatedAt: new Date() })
     .where(eq(portalUsers.id, id))
 }
+
+export async function updateUserPassword({ id, passwordHash }: { id: string; passwordHash: string }) {
+  await db()
+    .update(portalUsers)
+    .set({ passwordHash, updatedAt: new Date() })
+    .where(eq(portalUsers.id, id))
+}

@@ -14,3 +14,8 @@ export const setActiveSchema = z.object({
 export const setRoleSchema = z.object({
   role: z.enum(['ADMIN', 'SUPERADMIN']),
 }).strict()
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1),
+  newPassword: z.string().min(8),
+}).strict()

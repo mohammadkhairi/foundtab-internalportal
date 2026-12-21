@@ -30,3 +30,21 @@ export async function createAdminUser({
 export async function listUsers() {
   return userRepo.listUsers()
 }
+
+export async function changePassword({
+  email,
+  currentPassword,
+  newPassword,
+}: {
+  email: string
+  currentPassword: string
+  newPassword: string
+}): Promise<{ ok: true } | { ok: false; error: 'INVALID_CREDENTIALS' | 'NOT_FOUND' }> {
+  const user = await userRepo.findByEmail({ email })
+  if (!user) return { ok: false, error: 'NOT_FOUND' }
+  const valid = await bcrypt.compare(currentPassword, user.passwordHash)
+  if (!valid) return { ok: false, error: 'INVALID_CREDENTIALS' }
+  const passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS)
+  await userRepo.updateUserPassword({ id: user.id, passwordHash })
+  return { ok: true }
+}

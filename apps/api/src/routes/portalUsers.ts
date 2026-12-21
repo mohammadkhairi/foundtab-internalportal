@@ -1,8 +1,9 @@
 import { Router } from 'express'
 import { validateBody } from '../middleware/validateBody'
 import { asyncHandler } from '../utils/asyncHandler'
-import { createPortalUserSchema, setActiveSchema, setRoleSchema } from '../request/portalUsers'
+import { createPortalUserSchema, setActiveSchema, setRoleSchema, changePasswordSchema } from '../request/portalUsers'
 import * as portalUsersController from '../controllers/portalUsersController'
+import * as userService from '../services/userService'
 
 const router = Router()
 
@@ -53,6 +54,27 @@ router.patch(
     })
     if (!result.ok) {
       res.status(403).json({ error: result.error, message: result.message })
+      return
+    }
+    res.json({ ok: true })
+  }),
+)
+
+router.patch(
+  '/me/password',
+  validateBody(changePasswordSchema),
+  asyncHandler(async (req, res) => {
+    const callerEmail = req.headers['x-caller-email'] as string | undefined
+    if (!callerEmail) {
+      res.status(401).json({ error: 'UNAUTHORIZED', message: 'Caller email required' })
+      return
+    }
+    const result = await userService.changePassword({
+      email: callerEmail,
+      ...(req.body as typeof changePasswordSchema._type),
+    })
+    if (!result.ok) {
+      res.status(401).json({ error: result.error, message: 'Current password is incorrect' })
       return
     }
     res.json({ ok: true })
