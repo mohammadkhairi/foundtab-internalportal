@@ -69,7 +69,7 @@ const ROLE_COLORS: Record<string, string> = {
   MEMBER: 'bg-gray-100 text-gray-600',
 }
 
-function memberInitials(firstName: string | null, lastName: string | null, email: string): string {
+function memberInitials({ firstName, lastName, email }: { firstName: string | null; lastName: string | null; email: string }): string {
   if (firstName || lastName) {
     const f = firstName?.[0] ?? ''
     const l = lastName?.[0] ?? ''
@@ -202,7 +202,7 @@ export default async function OrgDetailPage({ params }: { params: Promise<{ id: 
                     <td className="px-5 py-3">
                       <div className="flex items-center gap-3">
                         <div className="w-7 h-7 rounded-lg bg-gray-100 flex items-center justify-center text-[10px] font-bold text-gray-600 shrink-0">
-                          {memberInitials(u.firstName, u.lastName, u.email)}
+                          {memberInitials({ firstName: u.firstName, lastName: u.lastName, email: u.email })}
                         </div>
                         <div className="min-w-0">
                           <p className="font-medium text-gray-900 truncate">{name ?? '—'}</p>
