@@ -11,15 +11,17 @@ export default async function PlansPage() {
   const sorted = [...plans].sort((a, b) => a.tierOrder - b.tierOrder)
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-start justify-between">
+    <div className="space-y-5">
+      {/* Header */}
+      <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Subscription Plans</h1>
-          <p className="text-sm text-gray-500 mt-0.5">Manage plans and their module access.</p>
+          <h1 className="text-xl font-bold text-gray-900">Subscription Plans</h1>
+          <p className="text-sm text-gray-500 mt-0.5">Manage plans and their module access</p>
         </div>
         <AddPlanForm />
       </div>
 
+      {/* Plan cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {sorted.map((plan) => {
           const enabledCount = plan.modules.filter((m) => m.enabled).length
@@ -29,49 +31,70 @@ export default async function PlansPage() {
           return (
             <div
               key={plan.id}
-              className="bg-white rounded-2xl border border-gray-200 p-5 flex flex-col gap-3 hover:shadow-sm transition-shadow"
+              className="bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-shadow flex flex-col"
             >
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${colorClass}`}>
-                    {plan.key}
-                  </span>
-                  {!plan.isActive && (
-                    <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-200">
-                      Inactive
+              {/* Card top */}
+              <div className="px-5 pt-5 pb-4 flex flex-col gap-2.5 flex-1">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${colorClass}`}>
+                      {plan.key}
                     </span>
+                    {!plan.isActive && (
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-200">
+                        Inactive
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-[11px] text-gray-400 shrink-0">Tier {plan.tierOrder}</span>
+                </div>
+
+                <div>
+                  <p className="text-base font-semibold text-gray-900">{plan.label}</p>
+                  {plan.description && (
+                    <p className="text-xs text-gray-500 mt-0.5 line-clamp-2 leading-relaxed">{plan.description}</p>
                   )}
                 </div>
-                <span className="text-xs text-gray-400">Tier {plan.tierOrder}</span>
-              </div>
 
-              <div>
-                <p className="text-base font-semibold text-gray-900">{plan.label}</p>
-                {plan.description && (
-                  <p className="text-sm text-gray-500 mt-0.5 line-clamp-2">{plan.description}</p>
+                {(plan.monthlyPrice || plan.yearlyPrice) && (
+                  <div className="flex gap-4 text-sm">
+                    {plan.monthlyPrice && (
+                      <span className="font-semibold text-gray-800">
+                        RM {parseFloat(plan.monthlyPrice).toFixed(2)}
+                        <span className="text-xs font-normal text-gray-400">/mo</span>
+                      </span>
+                    )}
+                    {plan.yearlyPrice && (
+                      <span className="font-semibold text-gray-800">
+                        RM {parseFloat(plan.yearlyPrice).toFixed(2)}
+                        <span className="text-xs font-normal text-gray-400">/yr</span>
+                      </span>
+                    )}
+                  </div>
                 )}
               </div>
 
-              {(plan.monthlyPrice || plan.yearlyPrice) && (
-                <div className="flex gap-3 text-xs text-gray-600">
-                  {plan.monthlyPrice && (
-                    <span>RM {parseFloat(plan.monthlyPrice).toFixed(2)}<span className="text-gray-400">/mo</span></span>
-                  )}
-                  {plan.yearlyPrice && (
-                    <span>RM {parseFloat(plan.yearlyPrice).toFixed(2)}<span className="text-gray-400">/yr</span></span>
-                  )}
+              {/* Card footer */}
+              <div className="px-5 py-3 border-t border-gray-100 bg-gray-50/60 flex items-center justify-between rounded-b-xl">
+                <div className="flex items-center gap-2">
+                  <div className="flex gap-0.5">
+                    {Array.from({ length: Math.min(totalCount, 8) }).map((_, i) => (
+                      <div
+                        key={i}
+                        className={`w-1.5 h-3 rounded-sm ${i < enabledCount ? 'bg-brand-400' : 'bg-gray-200'}`}
+                      />
+                    ))}
+                  </div>
+                  <span className="text-xs text-gray-500">{enabledCount}/{totalCount} modules</span>
                 </div>
-              )}
-
-              <div className="flex items-center justify-between mt-auto pt-3 border-t border-gray-100">
-                <span className="text-xs text-gray-500">
-                  {enabledCount}/{totalCount} modules enabled
-                </span>
                 <Link
                   href={`/plans/${plan.id}`}
-                  className="text-xs font-semibold text-brand-600 hover:text-brand-800 transition-colors"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:text-brand-800 transition-colors"
                 >
-                  Manage →
+                  Manage
+                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                    <path d="M2 5h6M5.5 2.5L8 5l-2.5 2.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
                 </Link>
               </div>
             </div>
@@ -79,8 +102,14 @@ export default async function PlansPage() {
         })}
 
         {sorted.length === 0 && (
-          <div className="col-span-3 py-16 text-center">
-            <p className="text-sm text-gray-400">No plans yet. Create one above.</p>
+          <div className="col-span-3 bg-white rounded-xl border border-gray-200 shadow-sm py-16 text-center">
+            <div className="w-12 h-12 bg-gray-100 rounded-xl flex items-center justify-center mx-auto mb-3">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" className="text-gray-400">
+                <rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" strokeWidth="1.5" />
+                <path d="M8 12h8M8 8h8M8 16h5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              </svg>
+            </div>
+            <p className="text-sm font-medium text-gray-500">No plans yet</p>
           </div>
         )}
       </div>
