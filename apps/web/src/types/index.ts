@@ -15,8 +15,8 @@ export type Plan = {
   description: string | null
   isActive: boolean
   methodology: Methodology
-  monthlyPrice: string | null
-  yearlyPrice: string | null
+  monthlyPrice: number | null
+  yearlyPrice: number | null
   modules: PlanModule[]
 }
 

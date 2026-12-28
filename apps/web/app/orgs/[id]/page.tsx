@@ -126,7 +126,7 @@ export default async function OrgDetailPage({ params }: { params: Promise<{ id: 
 
       {/* Plan & Status controls */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <PlanControl orgId={org.id} currentPlan={org.plan} currentTrialEndsAt={org.trialEndsAt} />
+        <PlanControl orgId={org.id} currentPlan={org.plan} currentStatus={org.status} currentTrialEndsAt={org.trialEndsAt} />
         <StatusControl orgId={org.id} currentStatus={org.status} />
       </div>
 

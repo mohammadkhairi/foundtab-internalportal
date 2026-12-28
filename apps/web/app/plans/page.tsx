@@ -60,13 +60,13 @@ export default async function PlansPage() {
                   <div className="flex gap-4 text-sm">
                     {plan.monthlyPrice && (
                       <span className="font-semibold text-gray-800">
-                        RM {parseFloat(plan.monthlyPrice).toFixed(2)}
+                        RM {(plan.monthlyPrice / 100).toFixed(2)}
                         <span className="text-xs font-normal text-gray-400">/mo</span>
                       </span>
                     )}
                     {plan.yearlyPrice && (
                       <span className="font-semibold text-gray-800">
-                        RM {parseFloat(plan.yearlyPrice).toFixed(2)}
+                        RM {(plan.yearlyPrice / 100).toFixed(2)}
                         <span className="text-xs font-normal text-gray-400">/yr</span>
                       </span>
                     )}

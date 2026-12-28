@@ -2,7 +2,10 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { PLANS, PLAN_LABELS } from '@/config/constants'
+import { PLAN_LABELS } from '@/config/constants'
+
+const TRIAL_PLANS = ['STARTER', 'GROWTH', 'ADVANCE', 'PRO'] as const
+type TrialPlan = typeof TRIAL_PLANS[number]
 
 const INITIAL_FORM = {
   name: '',
@@ -14,7 +17,8 @@ const INITIAL_FORM = {
   contactEmail: '',
   website: '',
   industry: '',
-  plan: 'TRIAL',
+  plan: 'STARTER' as TrialPlan,
+  isTrial: true,
   billingCycle: 'MONTHLY',
 }
 
@@ -26,8 +30,9 @@ export default function CreateOrgModal() {
   const [error, setError] = useState<string | null>(null)
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) {
-    const { name, value } = e.target
-    setForm((prev) => ({ ...prev, [name]: value }))
+    const { name, value, type } = e.target
+    const checked = (e.target as HTMLInputElement).checked
+    setForm((prev) => ({ ...prev, [name]: type === 'checkbox' ? checked : value }))
   }
 
   function close() {
@@ -41,9 +46,10 @@ export default function CreateOrgModal() {
     setSaving(true)
     setError(null)
     try {
-      const payload: Record<string, string> = {
+      const payload: Record<string, unknown> = {
         name: form.name,
         plan: form.plan,
+        isTrial: form.isTrial,
         billingCycle: form.billingCycle,
         billingEmail: form.billingEmail,
         billingAddress: form.billingAddress,
@@ -221,7 +227,7 @@ export default function CreateOrgModal() {
                       onChange={handleChange}
                       className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 bg-white"
                     >
-                      {PLANS.map((p) => (
+                      {TRIAL_PLANS.map((p) => (
                         <option key={p} value={p}>{PLAN_LABELS[p]}</option>
                       ))}
                     </select>
@@ -238,6 +244,20 @@ export default function CreateOrgModal() {
                       <option value="YEARLY">Yearly</option>
                     </select>
                   </div>
+                </div>
+
+                <div className="flex items-center gap-3 py-1">
+                  <input
+                    id="isTrial"
+                    name="isTrial"
+                    type="checkbox"
+                    checked={form.isTrial}
+                    onChange={handleChange}
+                    className="w-4 h-4 rounded border-gray-300 text-brand-500 focus:ring-brand-400"
+                  />
+                  <label htmlFor="isTrial" className="text-sm text-gray-700 cursor-pointer select-none">
+                    Trial access <span className="text-gray-400 font-normal">(14 days, then requires upgrade)</span>
+                  </label>
                 </div>
 
                 {error && (

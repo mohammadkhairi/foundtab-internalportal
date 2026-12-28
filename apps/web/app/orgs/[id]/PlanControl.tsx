@@ -9,14 +9,17 @@ type PlanMeta = { key: string; methodology: 'NAME_ONLY' | 'PRODUCT_RECORDS' | nu
 export default function PlanControl({
   orgId,
   currentPlan,
+  currentStatus,
   currentTrialEndsAt,
 }: {
   orgId: string
   currentPlan: string
+  currentStatus: string
   currentTrialEndsAt?: string | null
 }) {
   const router = useRouter()
   const [selected, setSelected] = useState<Plan>(currentPlan as Plan)
+  const [isTrial, setIsTrial] = useState(currentStatus === 'TRIAL')
   const [trialDays, setTrialDays] = useState(14)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -37,15 +40,22 @@ export default function PlanControl({
   const currentMethodology = planMetas.find((p) => p.key === currentPlan)?.methodology ?? null
   const upgradingToProductRecords = selectedMethodology === 'PRODUCT_RECORDS' && currentMethodology !== 'PRODUCT_RECORDS'
 
-  const hasChanged = selected !== currentPlan || (selected === 'TRIAL' && currentPlan === 'TRIAL')
+  const hasChanged =
+    selected !== currentPlan ||
+    isTrial !== (currentStatus === 'TRIAL') ||
+    isTrial
+
+  const trialExpiryPreview = isTrial
+    ? new Date(Date.now() + trialDays * 24 * 60 * 60 * 1000).toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' })
+    : null
 
   async function handleSave() {
     setSaving(true)
     setError(null)
     setSaved(false)
     try {
-      const body: Record<string, unknown> = { plan: selected }
-      if (selected === 'TRIAL') body.trialDays = trialDays
+      const body: Record<string, unknown> = { plan: selected, isTrial }
+      if (isTrial) body.trialDays = trialDays
       await fetch(`/api/admin/orgs/${orgId}/plan`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -60,15 +70,16 @@ export default function PlanControl({
     }
   }
 
-  const trialExpiryPreview = selected === 'TRIAL'
-    ? new Date(Date.now() + trialDays * 24 * 60 * 60 * 1000).toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' })
-    : null
+  // Plan buttons: show all from API (includes legacy TRIAL for existing orgs), exclude TRIAL for new selections
+  const planKeys = planMetas.length > 0
+    ? planMetas.map((p) => p.key).filter((k) => k !== 'TRIAL' || currentPlan === 'TRIAL')
+    : [...PLANS].filter((k) => k !== 'TRIAL' || currentPlan === 'TRIAL')
 
   return (
     <div className="bg-white rounded-2xl border border-gray-200 p-4">
       <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Subscription plan</h2>
       <div className="flex flex-wrap gap-2 mb-4">
-        {(planMetas.length > 0 ? planMetas.map((p) => p.key) : [...PLANS]).map((plan) => (
+        {planKeys.map((plan) => (
           <button
             key={plan}
             onClick={() => { setSelected(plan as Plan); setSaved(false) }}
@@ -83,25 +94,37 @@ export default function PlanControl({
         ))}
       </div>
 
-      {selected === 'TRIAL' && (
-        <div className="mb-4 flex items-center gap-3">
-          <label className="text-sm text-gray-600 whitespace-nowrap">Trial duration:</label>
-          <input
-            type="number"
-            min={1}
-            max={365}
-            value={trialDays}
-            onChange={(e) => setTrialDays(Math.max(1, Math.min(365, Number(e.target.value))))}
-            className="w-20 border border-gray-300 rounded-lg px-2 py-1 text-sm text-center focus:outline-none focus:ring-2 focus:ring-brand-500"
-          />
-          <span className="text-sm text-gray-500">days</span>
-          {trialExpiryPreview && (
-            <span className="text-xs text-gray-400">expires {trialExpiryPreview}</span>
-          )}
-        </div>
-      )}
+      {/* Trial toggle */}
+      <div className="flex items-center gap-3 mb-4">
+        <input
+          id={`isTrial-${orgId}`}
+          type="checkbox"
+          checked={isTrial}
+          onChange={(e) => { setIsTrial(e.target.checked); setSaved(false) }}
+          className="w-4 h-4 rounded border-gray-300 text-brand-500 focus:ring-brand-400"
+        />
+        <label htmlFor={`isTrial-${orgId}`} className="text-sm text-gray-700 cursor-pointer select-none">
+          Trial access
+        </label>
+        {isTrial && (
+          <div className="flex items-center gap-2">
+            <input
+              type="number"
+              min={1}
+              max={365}
+              value={trialDays}
+              onChange={(e) => setTrialDays(Math.max(1, Math.min(365, Number(e.target.value))))}
+              className="w-16 border border-gray-300 rounded-lg px-2 py-1 text-sm text-center focus:outline-none focus:ring-2 focus:ring-brand-500"
+            />
+            <span className="text-sm text-gray-500">days</span>
+            {trialExpiryPreview && (
+              <span className="text-xs text-gray-400">expires {trialExpiryPreview}</span>
+            )}
+          </div>
+        )}
+      </div>
 
-      {currentPlan === 'TRIAL' && currentTrialEndsAt && selected !== 'TRIAL' && (
+      {currentStatus === 'TRIAL' && currentTrialEndsAt && !isTrial && (
         <p className="text-xs text-gray-400 mb-3">
           Current trial expires {new Date(currentTrialEndsAt).toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' })}
         </p>

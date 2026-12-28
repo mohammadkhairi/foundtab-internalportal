@@ -4,7 +4,7 @@
   "description": "FoundTab Internal Admin Portal — Next.js App Router",
   "private": true,
   "scripts": {
-    "dev": "next dev --port 3001",
+    "dev": "next dev --port 8081",
     "build": "next build",
     "start": "next start",
     "lint": "eslint src app",
