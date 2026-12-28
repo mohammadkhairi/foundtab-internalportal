@@ -106,7 +106,7 @@ export default async function OrgDetailPage({ params }: { params: Promise<{ id: 
                 {org.plan}
               </span>
               <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2 py-0.5 rounded-full ${STATUS_COLORS[org.status] ?? 'bg-gray-100 text-gray-500'}`}>
-                <span className={`w-1.5 h-1.5 rounded-full ${org.status === 'ACTIVE' ? 'bg-emerald-500' : org.status === 'TRIAL' ? 'bg-amber-500' : 'bg-gray-400'}`} />
+                <span className={`w-1.5 h-1.5 rounded-full ${org.status === 'ACTIVE' ? (org.mode === 'TRIAL' ? 'bg-amber-500' : 'bg-emerald-500') : 'bg-gray-400'}`} />
                 {org.status}
               </span>
             </div>
@@ -126,7 +126,7 @@ export default async function OrgDetailPage({ params }: { params: Promise<{ id: 
 
       {/* Plan & Status controls */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <PlanControl orgId={org.id} currentPlan={org.plan} currentStatus={org.status} currentTrialEndsAt={org.trialEndsAt} />
+        <PlanControl orgId={org.id} currentPlan={org.plan} currentMode={org.mode} currentTrialEndsAt={org.trialEndsAt} />
         <StatusControl orgId={org.id} currentStatus={org.status} />
       </div>
 

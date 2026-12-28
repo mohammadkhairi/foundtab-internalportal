@@ -27,6 +27,7 @@ export type Org = {
   slug: string
   plan: string
   status: string
+  mode: string
   billingCycle: 'MONTHLY' | 'YEARLY' | null
   industry: string | null
   subIndustry: string | null

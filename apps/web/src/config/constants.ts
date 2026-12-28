@@ -39,7 +39,11 @@ export const PLAN_TEXT_COLORS: Record<string, string> = {
 
 export const STATUS_COLORS: Record<string, string> = {
   ACTIVE:    'bg-green-100 text-green-700',
-  TRIAL:     'bg-amber-100 text-amber-700',
   SUSPENDED: 'bg-red-100 text-red-600',
   DELETED:   'bg-gray-100 text-gray-500',
+}
+
+export const MODE_COLORS: Record<string, string> = {
+  TRIAL: 'bg-amber-100 text-amber-700',
+  PAID:  'bg-emerald-100 text-emerald-700',
 }

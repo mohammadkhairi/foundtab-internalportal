@@ -9,17 +9,17 @@ type PlanMeta = { key: string; methodology: 'NAME_ONLY' | 'PRODUCT_RECORDS' | nu
 export default function PlanControl({
   orgId,
   currentPlan,
-  currentStatus,
+  currentMode,
   currentTrialEndsAt,
 }: {
   orgId: string
   currentPlan: string
-  currentStatus: string
+  currentMode: string
   currentTrialEndsAt?: string | null
 }) {
   const router = useRouter()
   const [selected, setSelected] = useState<Plan>(currentPlan as Plan)
-  const [isTrial, setIsTrial] = useState(currentStatus === 'TRIAL')
+  const [mode, setMode] = useState<'TRIAL' | 'PAID'>(currentMode === 'TRIAL' ? 'TRIAL' : 'PAID')
   const [trialDays, setTrialDays] = useState(14)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -42,10 +42,10 @@ export default function PlanControl({
 
   const hasChanged =
     selected !== currentPlan ||
-    isTrial !== (currentStatus === 'TRIAL') ||
-    isTrial
+    mode !== (currentMode === 'TRIAL' ? 'TRIAL' : 'PAID') ||
+    mode === 'TRIAL'
 
-  const trialExpiryPreview = isTrial
+  const trialExpiryPreview = mode === 'TRIAL'
     ? new Date(Date.now() + trialDays * 24 * 60 * 60 * 1000).toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' })
     : null
 
@@ -54,8 +54,8 @@ export default function PlanControl({
     setError(null)
     setSaved(false)
     try {
-      const body: Record<string, unknown> = { plan: selected, isTrial }
-      if (isTrial) body.trialDays = trialDays
+      const body: Record<string, unknown> = { plan: selected, mode }
+      if (mode === 'TRIAL') body.trialDays = trialDays
       await fetch(`/api/admin/orgs/${orgId}/plan`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -94,19 +94,19 @@ export default function PlanControl({
         ))}
       </div>
 
-      {/* Trial toggle */}
+      {/* Mode toggle */}
       <div className="flex items-center gap-3 mb-4">
         <input
-          id={`isTrial-${orgId}`}
+          id={`mode-${orgId}`}
           type="checkbox"
-          checked={isTrial}
-          onChange={(e) => { setIsTrial(e.target.checked); setSaved(false) }}
+          checked={mode === 'TRIAL'}
+          onChange={(e) => { setMode(e.target.checked ? 'TRIAL' : 'PAID'); setSaved(false) }}
           className="w-4 h-4 rounded border-gray-300 text-brand-500 focus:ring-brand-400"
         />
-        <label htmlFor={`isTrial-${orgId}`} className="text-sm text-gray-700 cursor-pointer select-none">
+        <label htmlFor={`mode-${orgId}`} className="text-sm text-gray-700 cursor-pointer select-none">
           Trial access
         </label>
-        {isTrial && (
+        {mode === 'TRIAL' && (
           <div className="flex items-center gap-2">
             <input
               type="number"
@@ -124,7 +124,7 @@ export default function PlanControl({
         )}
       </div>
 
-      {currentStatus === 'TRIAL' && currentTrialEndsAt && !isTrial && (
+      {currentMode === 'TRIAL' && currentTrialEndsAt && mode === 'PAID' && (
         <p className="text-xs text-gray-400 mb-3">
           Current trial expires {new Date(currentTrialEndsAt).toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' })}
         </p>

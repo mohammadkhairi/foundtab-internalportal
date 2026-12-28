@@ -135,7 +135,7 @@ export default async function OrgsPage({ searchParams }: PageProps) {
                 </td>
                 <td className="px-4 py-3">
                   <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2 py-0.5 rounded-full ${STATUS_COLORS[org.status] ?? 'bg-gray-100 text-gray-600'}`}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${org.status === 'ACTIVE' ? 'bg-emerald-500' : org.status === 'TRIAL' ? 'bg-amber-500' : 'bg-gray-400'}`} />
+                    <span className={`w-1.5 h-1.5 rounded-full ${org.status === 'ACTIVE' ? (org.mode === 'TRIAL' ? 'bg-amber-500' : 'bg-emerald-500') : 'bg-gray-400'}`} />
                     {org.status}
                   </span>
                 </td>

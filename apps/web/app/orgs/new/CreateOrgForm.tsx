@@ -24,7 +24,7 @@ const INITIAL_FORM: FormState = {
   contactEmail: '',
   website: '',
   industry: '',
-  plan: 'TRIAL',
+  plan: 'STARTER',
   billingCycle: '',
 }
 

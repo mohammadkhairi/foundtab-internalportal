@@ -18,7 +18,7 @@ const INITIAL_FORM = {
   website: '',
   industry: '',
   plan: 'STARTER' as TrialPlan,
-  isTrial: true,
+  mode: 'TRIAL' as 'TRIAL' | 'PAID',
   billingCycle: 'MONTHLY',
 }
 
@@ -49,7 +49,7 @@ export default function CreateOrgModal() {
       const payload: Record<string, unknown> = {
         name: form.name,
         plan: form.plan,
-        isTrial: form.isTrial,
+        mode: form.mode,
         billingCycle: form.billingCycle,
         billingEmail: form.billingEmail,
         billingAddress: form.billingAddress,
@@ -248,14 +248,14 @@ export default function CreateOrgModal() {
 
                 <div className="flex items-center gap-3 py-1">
                   <input
-                    id="isTrial"
-                    name="isTrial"
+                    id="mode"
+                    name="mode"
                     type="checkbox"
-                    checked={form.isTrial}
-                    onChange={handleChange}
+                    checked={form.mode === 'TRIAL'}
+                    onChange={(e) => setForm((prev) => ({ ...prev, mode: e.target.checked ? 'TRIAL' : 'PAID' }))}
                     className="w-4 h-4 rounded border-gray-300 text-brand-500 focus:ring-brand-400"
                   />
-                  <label htmlFor="isTrial" className="text-sm text-gray-700 cursor-pointer select-none">
+                  <label htmlFor="mode" className="text-sm text-gray-700 cursor-pointer select-none">
                     Trial access <span className="text-gray-400 font-normal">(14 days, then requires upgrade)</span>
                   </label>
                 </div>
