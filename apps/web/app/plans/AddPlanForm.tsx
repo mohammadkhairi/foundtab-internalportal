@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 
-const EMPTY_FORM = { key: '', label: '', tierOrder: '', description: '', methodology: 'NAME_ONLY' as 'NAME_ONLY' | 'PRODUCT_RECORDS', monthlyPrice: '', yearlyPrice: '' }
+const EMPTY_FORM = { key: '', label: '', tierOrder: '', description: '', dataMode: 'NAME_ONLY' as 'NAME_ONLY' | 'PRODUCT_RECORDS', monthlyPrice: '', yearlyPrice: '' }
 
 export default function AddPlanForm() {
   const router = useRouter()
@@ -36,7 +36,7 @@ export default function AddPlanForm() {
           label: form.label,
           tierOrder: Number(form.tierOrder),
           description: form.description || undefined,
-          methodology: form.methodology,
+          dataMode: form.dataMode,
           monthlyPrice: form.monthlyPrice || undefined,
           yearlyPrice: form.yearlyPrice || undefined,
         }),
@@ -127,8 +127,8 @@ export default function AddPlanForm() {
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">Data Mode <span className="text-red-500">*</span></label>
                 <select
-                  name="methodology"
-                  value={form.methodology}
+                  name="dataMode"
+                  value={form.dataMode}
                   onChange={handleChange}
                   className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 bg-white"
                 >

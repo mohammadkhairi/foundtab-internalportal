@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import type { Plan, PlanModule, FeatureRow, Methodology } from '@/types'
+import type { Plan, PlanModule, FeatureRow, DataMode } from '@/types'
 
 const MODULE_SECTION_LABELS: Record<string, string> = {
   purchases:    'Purchases',
@@ -56,7 +56,7 @@ export default function PlanEditor({ plan }: { plan: Plan }) {
   const [label, setLabel] = useState(plan.label)
   const [description, setDescription] = useState(plan.description ?? '')
   const [isActive, setIsActive] = useState(plan.isActive)
-  const [methodology, setMethodology] = useState<Methodology>(plan.methodology ?? 'NAME_ONLY')
+  const [dataMode, setDataMode] = useState<DataMode>(plan.dataMode ?? 'NAME_ONLY')
   const [monthlyPrice, setMonthlyPrice] = useState(plan.monthlyPrice != null ? String(plan.monthlyPrice / 100) : '')
   const [yearlyPrice, setYearlyPrice] = useState(plan.yearlyPrice != null ? String(plan.yearlyPrice / 100) : '')
   const [metaSaving, setMetaSaving] = useState(false)
@@ -99,7 +99,7 @@ export default function PlanEditor({ plan }: { plan: Plan }) {
           label,
           description: description || undefined,
           isActive,
-          methodology,
+          dataMode,
           monthlyPrice: monthlyPrice || null,
           yearlyPrice: yearlyPrice || null,
         }),
@@ -265,9 +265,9 @@ const enabledCount = modules.filter((m) => m.enabled).length
               {isActive && <span className="ml-2 text-xs text-amber-600 font-normal">Locked — plan is active</span>}
             </label>
             <select
-              value={methodology}
+              value={dataMode}
               disabled={isActive}
-              onChange={(e) => { setMethodology(e.target.value as Methodology); setMetaSaved(false) }}
+              onChange={(e) => { setDataMode(e.target.value as DataMode); setMetaSaved(false) }}
               className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 bg-white disabled:opacity-60 disabled:cursor-not-allowed"
             >
               <option value="NAME_ONLY">Name Only — items are text strings</option>

@@ -5,7 +5,7 @@ export type PlanModule = {
   enabled: boolean
 }
 
-export type Methodology = 'NAME_ONLY' | 'PRODUCT_RECORDS'
+export type DataMode = 'NAME_ONLY' | 'PRODUCT_RECORDS'
 
 export type Plan = {
   id: string
@@ -14,7 +14,7 @@ export type Plan = {
   tierOrder: number
   description: string | null
   isActive: boolean
-  methodology: Methodology
+  dataMode: DataMode
   monthlyPrice: number | null
   yearlyPrice: number | null
   modules: PlanModule[]

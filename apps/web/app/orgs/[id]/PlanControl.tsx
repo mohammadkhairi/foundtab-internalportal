@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { PLANS, PLAN_LABELS, PLAN_COLORS, type Plan } from '@/config/constants'
 
-type PlanMeta = { key: string; methodology: 'NAME_ONLY' | 'PRODUCT_RECORDS' | null }
+type PlanMeta = { key: string; dataMode: 'NAME_ONLY' | 'PRODUCT_RECORDS' | null }
 
 export default function PlanControl({
   orgId,
@@ -31,13 +31,13 @@ export default function PlanControl({
       .then((r) => r.json())
       .then((data: unknown) => {
         if (!Array.isArray(data)) return
-        setPlanMetas((data as PlanMeta[]).map((p) => ({ key: p.key, methodology: p.methodology ?? 'NAME_ONLY' })))
+        setPlanMetas((data as PlanMeta[]).map((p) => ({ key: p.key, dataMode: p.dataMode ?? 'NAME_ONLY' })))
       })
       .catch(() => {})
   }, [])
 
-  const selectedMethodology = planMetas.find((p) => p.key === selected)?.methodology ?? null
-  const currentMethodology = planMetas.find((p) => p.key === currentPlan)?.methodology ?? null
+  const selectedMethodology = planMetas.find((p) => p.key === selected)?.dataMode ?? null
+  const currentMethodology = planMetas.find((p) => p.key === currentPlan)?.dataMode ?? null
   const upgradingToProductRecords = selectedMethodology === 'PRODUCT_RECORDS' && currentMethodology !== 'PRODUCT_RECORDS'
 
   const hasChanged =
