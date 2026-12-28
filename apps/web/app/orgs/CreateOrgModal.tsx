@@ -7,13 +7,15 @@ import { PLANS, PLAN_LABELS } from '@/config/constants'
 const INITIAL_FORM = {
   name: '',
   registrationNumber: '',
+  billingEmail: '',
+  billingAddress: '',
   address: '',
   contactNumber: '',
   contactEmail: '',
   website: '',
   industry: '',
   plan: 'TRIAL',
-  billingCycle: '',
+  billingCycle: 'MONTHLY',
 }
 
 export default function CreateOrgModal() {
@@ -39,8 +41,13 @@ export default function CreateOrgModal() {
     setSaving(true)
     setError(null)
     try {
-      const payload: Record<string, string> = { name: form.name, plan: form.plan }
-      if (form.billingCycle) payload.billingCycle = form.billingCycle
+      const payload: Record<string, string> = {
+        name: form.name,
+        plan: form.plan,
+        billingCycle: form.billingCycle,
+        billingEmail: form.billingEmail,
+        billingAddress: form.billingAddress,
+      }
       if (form.registrationNumber) payload.registrationNumber = form.registrationNumber
       if (form.address) payload.address = form.address
       if (form.contactNumber) payload.contactNumber = form.contactNumber
@@ -175,6 +182,36 @@ export default function CreateOrgModal() {
                   </div>
                 </div>
 
+                <div>
+                  <label className="block text-xs font-semibold text-gray-600 mb-1.5">
+                    Billing Email <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    name="billingEmail"
+                    type="email"
+                    value={form.billingEmail}
+                    onChange={handleChange}
+                    required
+                    placeholder="billing@acme.com"
+                    className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-600 mb-1.5">
+                    Billing Address <span className="text-red-500">*</span>
+                  </label>
+                  <textarea
+                    name="billingAddress"
+                    value={form.billingAddress}
+                    onChange={handleChange}
+                    required
+                    rows={2}
+                    placeholder="Full billing address"
+                    className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 resize-none"
+                  />
+                </div>
+
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-gray-600 mb-1.5">Plan</label>
@@ -197,7 +234,6 @@ export default function CreateOrgModal() {
                       onChange={handleChange}
                       className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 bg-white"
                     >
-                      <option value="">— Not set —</option>
                       <option value="MONTHLY">Monthly</option>
                       <option value="YEARLY">Yearly</option>
                     </select>
