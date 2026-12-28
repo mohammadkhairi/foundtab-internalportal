@@ -39,7 +39,7 @@ type AuditEntry = {
 type Invoice = {
   id: string
   invoiceNumber: string
-  amount: string
+  amount: number
   currency: string
   status: 'PENDING' | 'PAID' | 'VOID'
   description: string | null

@@ -16,7 +16,7 @@ type OverdueInvoice = {
   orgId: string
   orgName: string
   invoiceNumber: string
-  amount: string
+  amount: number
   currency: string
   dueDate: string | null
   createdAt: string
@@ -137,7 +137,7 @@ export default async function DashboardPage() {
                       {inv.orgName}
                     </Link>
                     <p className="text-xs text-gray-500">
-                      {inv.invoiceNumber} · {inv.currency} {parseFloat(inv.amount).toFixed(2)} · due {fmtDate(inv.dueDate)}
+                      {inv.invoiceNumber} · {inv.currency} {(inv.amount / 100).toFixed(2)} · due {fmtDate(inv.dueDate)}
                       {days !== null && <span className="text-red-600 font-medium"> ({days}d overdue)</span>}
                     </p>
                   </div>

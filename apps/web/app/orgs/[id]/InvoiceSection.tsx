@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 type Invoice = {
   id: string
   invoiceNumber: string
-  amount: string
+  amount: number
   currency: string
   status: 'PENDING' | 'PAID' | 'VOID'
   description: string | null
@@ -260,7 +260,7 @@ export default function InvoiceSection({ orgId, initialInvoices }: Props) {
                   {inv.description && <div className="text-xs text-gray-400">{inv.description}</div>}
                 </td>
                 <td className="px-4 py-3 text-gray-700">
-                  {inv.currency} {parseFloat(inv.amount).toFixed(2)}
+                  {inv.currency} {(inv.amount / 100).toFixed(2)}
                 </td>
                 <td className="px-4 py-3">
                   <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${STATUS_COLORS[inv.status] ?? 'bg-gray-100 text-gray-600'}`}>
