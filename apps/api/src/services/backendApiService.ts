@@ -121,4 +121,15 @@ export async function getAdminStats() {
   return request<unknown>({ method: 'GET', path: '/api/admin/stats' })
 }
 
+export async function runPaymentReminders() {
+  return request<{ success: boolean; day7Sent: number; day14Sent: number }>({
+    method: 'POST',
+    path: '/api/admin/jobs/payment-reminders/run',
+  })
+}
+
+export async function listOrgsPendingSuspension() {
+  return request<unknown>({ method: 'GET', path: '/api/admin/orgs/pending-suspension' })
+}
+
 export type { BackendApiError }

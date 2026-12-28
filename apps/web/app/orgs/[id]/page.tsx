@@ -230,7 +230,7 @@ export default async function OrgDetailPage({ params }: { params: Promise<{ id: 
       </div>
 
       {/* Billing info & cycles */}
-      <BillingSection orgId={org.id} initialBilling={billing} plans={plans} />
+      <BillingSection orgId={org.id} initialBilling={billing} plans={plans} orgAddress={org.address} />
 
       {/* Invoices */}
       <InvoiceSection orgId={org.id} initialInvoices={invoices} />

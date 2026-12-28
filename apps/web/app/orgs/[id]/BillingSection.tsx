@@ -29,6 +29,7 @@ type Props = {
   orgId: string
   initialBilling: BillingInfo | null
   plans: Plan[]
+  orgAddress: string | null
 }
 
 const STATUS_COLORS: Record<string, string> = {
@@ -53,7 +54,7 @@ const EMPTY_BILLING = {
 
 const EMPTY_CYCLE: { planId: string; cycle: 'MONTHLY' | 'YEARLY'; periodStart: string } = { planId: '', cycle: 'MONTHLY', periodStart: '' }
 
-export default function BillingSection({ orgId, initialBilling, plans }: Props) {
+export default function BillingSection({ orgId, initialBilling, plans, orgAddress }: Props) {
   const router = useRouter()
   const [billing, setBilling] = useState<BillingInfo | null>(initialBilling)
   const [billingForm, setBillingForm] = useState(
@@ -194,7 +195,22 @@ export default function BillingSection({ orgId, initialBilling, plans }: Props) 
               </div>
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Billing address *</label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-xs font-medium text-gray-600">Billing address *</label>
+                {orgAddress && (
+                  <label className="flex items-center gap-1.5 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={billingForm.billingAddress === orgAddress}
+                      onChange={(e) => {
+                        if (e.target.checked) setBillingForm((p) => ({ ...p, billingAddress: orgAddress }))
+                      }}
+                      className="w-3.5 h-3.5 rounded border-gray-300 text-brand-500 focus:ring-brand-400"
+                    />
+                    <span className="text-[11px] text-gray-500">Same as org address</span>
+                  </label>
+                )}
+              </div>
               <textarea
                 required
                 rows={2}

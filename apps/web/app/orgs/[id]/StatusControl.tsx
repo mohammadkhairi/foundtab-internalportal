@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 
 const STATUSES = ['ACTIVE', 'SUSPENDED', 'DELETED'] as const
@@ -16,6 +16,10 @@ export default function StatusControl({ orgId, currentStatus }: { orgId: string;
   const router = useRouter()
   const [selected, setSelected] = useState<Status>(currentStatus as Status)
   const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    setSelected(currentStatus as Status)
+  }, [currentStatus])
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
 

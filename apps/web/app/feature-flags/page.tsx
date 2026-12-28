@@ -67,11 +67,12 @@ export default function FeatureFlagsPage() {
     setError(null)
     setSaved(false)
     try {
-      await fetch('/api/admin/feature-flags', {
+      const res = await fetch('/api/admin/feature-flags', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(flags),
       })
+      if (!res.ok) throw new Error(`Server error ${res.status}`)
       setSaved(true)
     } catch {
       setError('Save failed.')

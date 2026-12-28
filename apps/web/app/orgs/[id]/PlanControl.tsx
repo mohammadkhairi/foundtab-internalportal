@@ -21,6 +21,15 @@ export default function PlanControl({
   const [selected, setSelected] = useState<Plan>(currentPlan as Plan)
   const [mode, setMode] = useState<'TRIAL' | 'PAID'>(currentMode === 'TRIAL' ? 'TRIAL' : 'PAID')
   const [trialDays, setTrialDays] = useState(14)
+
+  // Sync local state when server refreshes the page with updated values
+  useEffect(() => {
+    setSelected(currentPlan as Plan)
+  }, [currentPlan])
+
+  useEffect(() => {
+    setMode(currentMode === 'TRIAL' ? 'TRIAL' : 'PAID')
+  }, [currentMode])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
@@ -56,11 +65,12 @@ export default function PlanControl({
     try {
       const body: Record<string, unknown> = { plan: selected, mode }
       if (mode === 'TRIAL') body.trialDays = trialDays
-      await fetch(`/api/admin/orgs/${orgId}/plan`, {
+      const res = await fetch(`/api/admin/orgs/${orgId}/plan`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       })
+      if (!res.ok) throw new Error(`Server error ${res.status}`)
       setSaved(true)
       router.refresh()
     } catch {

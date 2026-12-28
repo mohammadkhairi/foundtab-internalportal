@@ -6,6 +6,7 @@ import { createApp } from './app'
 import { env } from './config/env'
 import { initDatabase } from './db/index'
 import { startInvoiceBillingJob } from './jobs/invoiceBillingJob'
+import { startPaymentReminderJob } from './jobs/paymentReminderJob'
 
 async function main() {
   initDatabase()
@@ -14,6 +15,7 @@ async function main() {
   app.listen(env.PORT, () => {
     console.log(`Portal API running on port ${env.PORT}`)
     startInvoiceBillingJob()
+    startPaymentReminderJob()
   })
 }
 

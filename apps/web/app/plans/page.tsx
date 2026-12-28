@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic'
 import { adminFetch } from '@/lib/adminApi'
 import { PLAN_BADGE_COLORS } from '@/config/constants'
 import type { Plan } from '@/types'
+import { centsToRm } from '@/lib/money'
 import Link from 'next/link'
 import AddPlanForm from './AddPlanForm'
 
@@ -60,13 +61,13 @@ export default async function PlansPage() {
                   <div className="flex gap-4 text-sm">
                     {plan.monthlyPrice && (
                       <span className="font-semibold text-gray-800">
-                        RM {(plan.monthlyPrice / 100).toFixed(2)}
+                        RM {centsToRm(plan.monthlyPrice)}
                         <span className="text-xs font-normal text-gray-400">/mo</span>
                       </span>
                     )}
                     {plan.yearlyPrice && (
                       <span className="font-semibold text-gray-800">
-                        RM {(plan.yearlyPrice / 100).toFixed(2)}
+                        RM {centsToRm(plan.yearlyPrice)}
                         <span className="text-xs font-normal text-gray-400">/yr</span>
                       </span>
                     )}
