@@ -12,19 +12,15 @@ function LoginForm() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
-  const [checking, setChecking] = useState(true)
   const [showPassword, setShowPassword] = useState(false)
 
   useEffect(() => {
-    void (async () => {
-      try {
-        const res = await fetch('/api/portal-auth')
-        const data = (await res.json()) as { hasUsers: boolean }
-        if (!data.hasUsers) router.replace('/setup')
-      } finally {
-        setChecking(false)
-      }
-    })()
+    void fetch('/api/portal-auth')
+      .then((r) => r.json())
+      .then((data: unknown) => {
+        if ((data as { hasUsers: boolean }).hasUsers === false) router.replace('/setup')
+      })
+      .catch(() => {})
   }, [router])
 
   const errorMessage =
@@ -37,8 +33,6 @@ function LoginForm() {
     await signIn('credentials', { email, password, callbackUrl: '/orgs' })
     setLoading(false)
   }
-
-  if (checking) return null
 
   return (
     <div className="fixed inset-0 bg-brand-950 flex items-center justify-center p-4">
