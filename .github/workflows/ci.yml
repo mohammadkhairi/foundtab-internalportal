@@ -7,10 +7,9 @@ on:
     branches: [main]
 
 jobs:
-  check-api:
+  lint-api:
     name: API — Typecheck
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v4
 
@@ -26,10 +25,9 @@ jobs:
       - name: Typecheck
         run: npm run typecheck --workspace=apps/api
 
-  check-web:
-    name: Web — Typecheck + Lint + Build
+  lint-web:
+    name: Web — Typecheck + Lint
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v4
 
@@ -47,6 +45,22 @@ jobs:
 
       - name: Lint
         run: npm run lint --workspace=apps/web
+
+  build-web:
+    name: Web — Build
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --workspace=apps/web
 
       - name: Build
         run: npm run build --workspace=apps/web
