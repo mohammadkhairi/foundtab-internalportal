@@ -2,10 +2,8 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { PLAN_LABELS } from '@/config/constants'
 
-const TRIAL_PLANS = ['STARTER', 'GROWTH', 'ADVANCE', 'PRO'] as const
-type TrialPlan = typeof TRIAL_PLANS[number]
+type ActivePlan = { key: string; label: string }
 
 const INITIAL_FORM = {
   name: '',
@@ -17,7 +15,7 @@ const INITIAL_FORM = {
   contactEmail: '',
   website: '',
   industry: '',
-  plan: 'STARTER' as TrialPlan,
+  plan: '',
   mode: 'TRIAL' as 'TRIAL' | 'PAID',
   billingCycle: 'MONTHLY',
 }
@@ -28,6 +26,21 @@ export default function CreateOrgModal() {
   const [form, setForm] = useState(INITIAL_FORM)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [activePlans, setActivePlans] = useState<ActivePlan[]>([])
+
+  async function openModal() {
+    setOpen(true)
+    try {
+      const data = (await fetch('/api/admin/plans').then((r) => r.json())) as unknown
+      if (Array.isArray(data) && data.length > 0) {
+        const plans = (data as ActivePlan[]).map((p) => ({ key: p.key, label: p.label }))
+        setActivePlans(plans)
+        setForm((prev) => ({ ...prev, plan: prev.plan || plans[0].key }))
+      }
+    } catch {
+      // keep whatever was set
+    }
+  }
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) {
     const { name, value, type } = e.target
@@ -39,6 +52,7 @@ export default function CreateOrgModal() {
     setOpen(false)
     setForm(INITIAL_FORM)
     setError(null)
+    setActivePlans([])
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -83,7 +97,7 @@ export default function CreateOrgModal() {
   return (
     <>
       <button
-        onClick={() => setOpen(true)}
+        onClick={() => void openModal()}
         className="bg-brand-500 text-white text-sm font-semibold px-4 py-1.5 rounded-lg hover:bg-brand-600 transition-colors"
       >
         + New Organisation
@@ -227,8 +241,8 @@ export default function CreateOrgModal() {
                       onChange={handleChange}
                       className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 bg-white"
                     >
-                      {TRIAL_PLANS.map((p) => (
-                        <option key={p} value={p}>{PLAN_LABELS[p]}</option>
+                      {activePlans.map((p) => (
+                        <option key={p.key} value={p.key}>{p.label}</option>
                       ))}
                     </select>
                   </div>
