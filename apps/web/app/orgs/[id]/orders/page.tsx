@@ -98,7 +98,7 @@ export default async function OrgOrdersPage({
             </thead>
             <tbody className="divide-y divide-gray-100">
               {result.items.map((o) => {
-                const total = o.totalAmount != null ? o.totalAmount + (o.deliveryFee ?? 0) : null
+                const total = o.totalAmount
                 return (
                   <tr key={o.id} className="hover:bg-gray-50/60 transition-colors">
                     <td className="px-5 py-3">
