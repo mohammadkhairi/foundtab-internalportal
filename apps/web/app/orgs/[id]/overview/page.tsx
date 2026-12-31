@@ -21,6 +21,7 @@ type DashboardData = {
     purchasesMonthly: number | null
     avgCheck: number | null
   }
+  orderBalance: { totalPaid: number; totalOwed: number } | null
   stock: Array<{ id: string; name: string; quantityOnHand: number; baseUnit: string; isLow: boolean }>
   finishedGoods: Array<{ id: string; name: string; finishedGoodsOnHand: number; finishedGoodsUnit: string | null }>
 }
@@ -143,6 +144,17 @@ export default async function OrgOverviewPage({ params }: { params: Promise<{ id
           )}
         </div>
       </div>
+
+      {/* Lifetime order balance */}
+      {data.orderBalance && (data.orderBalance.totalPaid > 0 || data.orderBalance.totalOwed > 0) && (
+        <div>
+          <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-widest mb-2.5">Lifetime Order Balance</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <StatCard label="Total Paid" value={fmt(data.orderBalance.totalPaid)} color="green" />
+            <StatCard label="Total Unpaid" value={fmt(data.orderBalance.totalOwed)} color={data.orderBalance.totalOwed > 0 ? 'amber' : 'gray'} />
+          </div>
+        </div>
+      )}
 
       {/* Stock values — GROWTH+ only */}
       {(data.values.readyStockValue !== null || data.values.rawMaterialValue !== null) && (
