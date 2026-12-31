@@ -4,6 +4,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { signOut, useSession } from 'next-auth/react'
+import { useState, useEffect } from 'react'
 
 type NavItem = {
   href: string
@@ -69,12 +70,12 @@ function IconSettings() {
 }
 
 const NAV: NavItem[] = [
-  { href: '/dashboard',    label: 'Dashboard',     icon: <IconDashboard /> },
-  { href: '/orgs',         label: 'Organisations', icon: <IconOrgs /> },
-  { href: '/plans',        label: 'Plans',         icon: <IconPlans /> },
-  { href: '/feature-flags', label: 'Module Flags', icon: <IconFlags /> },
-  { href: '/users',        label: 'Users',         icon: <IconUsers /> },
-  { href: '/settings',     label: 'Settings',      icon: <IconSettings /> },
+  { href: '/dashboard',     label: 'Dashboard',     icon: <IconDashboard /> },
+  { href: '/orgs',          label: 'Organisations', icon: <IconOrgs /> },
+  { href: '/plans',         label: 'Plans',         icon: <IconPlans /> },
+  { href: '/feature-flags', label: 'Module Flags',  icon: <IconFlags /> },
+  { href: '/users',         label: 'Users',         icon: <IconUsers /> },
+  { href: '/settings',      label: 'Settings',      icon: <IconSettings /> },
 ]
 
 function userInitials(email: string | null | undefined): string {
@@ -84,93 +85,149 @@ function userInitials(email: string | null | undefined): string {
   return email.slice(0, 2).toUpperCase()
 }
 
-export default function Sidebar() {
+function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname()
+  return (
+    <nav className="flex-1 p-3 space-y-0.5 mt-1">
+      <p className="text-[9px] font-bold text-brand-600 uppercase tracking-[0.12em] px-3 py-1 mb-1">Navigation</p>
+      {NAV.map((item) => {
+        const active = pathname === item.href || pathname.startsWith(item.href + '/')
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            onClick={onNavigate}
+            className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150 ${
+              active
+                ? 'bg-brand-500/20 text-white border border-brand-500/30 shadow-sm'
+                : 'text-brand-400 hover:bg-white/5 hover:text-brand-200 border border-transparent'
+            }`}
+          >
+            <span className={`shrink-0 transition-colors ${active ? 'text-brand-300' : 'text-brand-500'}`}>
+              {item.icon}
+            </span>
+            <span>{item.label}</span>
+            {active && <span className="ml-auto w-1.5 h-1.5 rounded-full bg-brand-400 shrink-0" />}
+          </Link>
+        )
+      })}
+    </nav>
+  )
+}
+
+function UserFooter() {
   const { data: session } = useSession()
-
-  if (pathname === '/login') return null
-
   const email = session?.user?.email ?? null
   const initials = userInitials(email)
-
   return (
-    <aside className="w-60 bg-brand-950 border-r border-white/5 flex flex-col min-h-screen shrink-0">
-      {/* Logo */}
-      <div className="px-5 py-5 border-b border-white/5">
-        <div className="flex items-center gap-2.5">
-          <Image
-            src="/logo.png"
-            alt="FoundTab"
-            width={96}
-            height={28}
-            style={{ height: '1.75rem', width: 'auto' }}
-            className="object-contain brightness-200"
-            priority
-          />
-          <span className="text-[9px] font-bold text-brand-400 uppercase tracking-[0.15em] mt-0.5 bg-brand-900/60 px-1.5 py-0.5 rounded">
-            Portal
-          </span>
+    <div className="p-3 border-t border-white/5">
+      <div className="flex items-center gap-2.5 px-2 py-2 rounded-lg hover:bg-white/5 transition-colors group">
+        <div className="w-7 h-7 rounded-full bg-brand-600/50 border border-brand-500/40 flex items-center justify-center shrink-0">
+          <span className="text-[10px] font-bold text-brand-200">{initials}</span>
         </div>
-      </div>
-
-      {/* Nav */}
-      <nav className="flex-1 p-3 space-y-0.5 mt-1">
-        <p className="text-[9px] font-bold text-brand-600 uppercase tracking-[0.12em] px-3 py-1 mb-1">Navigation</p>
-        {NAV.map((item) => {
-          const active = pathname === item.href || pathname.startsWith(item.href + '/')
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150 ${
-                active
-                  ? 'bg-brand-500/20 text-white border border-brand-500/30 shadow-sm'
-                  : 'text-brand-400 hover:bg-white/5 hover:text-brand-200 border border-transparent'
-              }`}
-            >
-              <span className={`shrink-0 transition-colors ${active ? 'text-brand-300' : 'text-brand-500'}`}>
-                {item.icon}
-              </span>
-              <span>{item.label}</span>
-              {active && (
-                <span className="ml-auto w-1.5 h-1.5 rounded-full bg-brand-400 shrink-0" />
-              )}
-            </Link>
-          )
-        })}
-      </nav>
-
-      {/* User footer */}
-      <div className="p-3 border-t border-white/5">
-        <div className="flex items-center gap-2.5 px-2 py-2 rounded-lg hover:bg-white/5 transition-colors group">
-          {/* Avatar */}
-          <div className="w-7 h-7 rounded-full bg-brand-600/50 border border-brand-500/40 flex items-center justify-center shrink-0">
-            <span className="text-[10px] font-bold text-brand-200">{initials}</span>
-          </div>
-          {/* Email */}
-          <div className="flex-1 min-w-0">
-            {email && (
-              <p className="text-xs text-brand-400 truncate leading-tight">{email}</p>
-            )}
-          </div>
-          {/* Sign out button */}
-          <button
-            onClick={() => void signOut({ callbackUrl: `${window.location.origin}/login` })}
-            title="Sign out"
-            className="shrink-0 text-brand-600 hover:text-brand-300 transition-colors opacity-0 group-hover:opacity-100"
-          >
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-              <path d="M5 2H3a1 1 0 00-1 1v8a1 1 0 001 1h2M9.5 9.5L12 7l-2.5-2.5M5 7h7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </button>
+        <div className="flex-1 min-w-0">
+          {email && <p className="text-xs text-brand-400 truncate leading-tight">{email}</p>}
         </div>
         <button
           onClick={() => void signOut({ callbackUrl: `${window.location.origin}/login` })}
-          className="w-full text-left text-[11px] text-brand-600 hover:text-brand-400 font-medium transition-colors px-2 mt-1"
+          title="Sign out"
+          className="shrink-0 text-brand-600 hover:text-brand-300 transition-colors opacity-0 group-hover:opacity-100"
         >
-          Sign out
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <path d="M5 2H3a1 1 0 00-1 1v8a1 1 0 001 1h2M9.5 9.5L12 7l-2.5-2.5M5 7h7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
         </button>
       </div>
-    </aside>
+      <button
+        onClick={() => void signOut({ callbackUrl: `${window.location.origin}/login` })}
+        className="w-full text-left text-[11px] text-brand-600 hover:text-brand-400 font-medium transition-colors px-2 mt-1"
+      >
+        Sign out
+      </button>
+    </div>
+  )
+}
+
+function Logo() {
+  return (
+    <div className="px-5 py-5 border-b border-white/5">
+      <div className="flex items-center gap-2.5">
+        <Image
+          src="/logo.png"
+          alt="FoundTab"
+          width={96}
+          height={28}
+          style={{ height: '1.75rem', width: 'auto' }}
+          className="object-contain brightness-200"
+          priority
+        />
+        <span className="text-[9px] font-bold text-brand-400 uppercase tracking-[0.15em] mt-0.5 bg-brand-900/60 px-1.5 py-0.5 rounded">
+          Portal
+        </span>
+      </div>
+    </div>
+  )
+}
+
+export default function Sidebar() {
+  const pathname = usePathname()
+  const [mobileOpen, setMobileOpen] = useState(false)
+
+  useEffect(() => {
+    setMobileOpen(false)
+  }, [pathname])
+
+  if (pathname === '/login') return null
+
+  return (
+    <>
+      {/* Mobile top bar */}
+      <div className="fixed top-0 left-0 right-0 h-14 bg-brand-950 border-b border-white/5 flex items-center px-4 md:hidden z-30">
+        <button
+          onClick={() => setMobileOpen(true)}
+          className="text-brand-400 hover:text-white transition-colors p-1 -ml-1"
+          aria-label="Open menu"
+        >
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+        </button>
+        <div className="ml-3 flex items-center gap-2">
+          <Image src="/logo.png" alt="FoundTab" width={72} height={20} style={{ height: '1.25rem', width: 'auto' }} className="object-contain brightness-200" />
+          <span className="text-[9px] font-bold text-brand-400 uppercase tracking-[0.15em] bg-brand-900/60 px-1.5 py-0.5 rounded">Portal</span>
+        </div>
+      </div>
+
+      {/* Mobile backdrop */}
+      {mobileOpen && (
+        <div className="fixed inset-0 bg-black/50 z-40 md:hidden" onClick={() => setMobileOpen(false)} />
+      )}
+
+      {/* Mobile drawer */}
+      {mobileOpen && (
+        <aside className="fixed inset-y-0 left-0 w-64 bg-brand-950 flex flex-col z-50 md:hidden shadow-xl">
+          <div className="flex items-center justify-between px-4 py-3.5 border-b border-white/5">
+            <div className="flex items-center gap-2">
+              <Image src="/logo.png" alt="FoundTab" width={72} height={20} style={{ height: '1.25rem', width: 'auto' }} className="object-contain brightness-200" />
+              <span className="text-[9px] font-bold text-brand-400 uppercase tracking-[0.15em] bg-brand-900/60 px-1.5 py-0.5 rounded">Portal</span>
+            </div>
+            <button onClick={() => setMobileOpen(false)} className="text-brand-400 hover:text-white transition-colors p-1">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              </svg>
+            </button>
+          </div>
+          <NavLinks onNavigate={() => setMobileOpen(false)} />
+          <UserFooter />
+        </aside>
+      )}
+
+      {/* Desktop sidebar */}
+      <aside className="hidden md:flex md:flex-col w-60 bg-brand-950 border-r border-white/5 min-h-screen shrink-0">
+        <Logo />
+        <NavLinks />
+        <UserFooter />
+      </aside>
+    </>
   )
 }
