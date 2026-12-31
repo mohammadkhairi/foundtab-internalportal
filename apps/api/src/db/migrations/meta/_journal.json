@@ -8,6 +8,13 @@
       "when": 1793536625335,
       "tag": "0000_parallel_slapstick",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798706979201,
+      "tag": "0001_special_lester",
+      "breakpoints": true
     }
   ]
 }
