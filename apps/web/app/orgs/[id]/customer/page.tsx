@@ -12,7 +12,7 @@ type Order = {
   status: string
   channel: string
   totalAmount: number | null
-  deliveryFee: number | null
+  amountPaid: number | null
   createdAt: string
 }
 
@@ -38,9 +38,24 @@ type SaleRecord = {
 type PageResult<T> = { items: T[]; total: number; page: number; pageSize: number }
 type OrgBasic = { name: string; plan: string }
 
+type DashboardData = {
+  monthly: {
+    sales: number
+    purchases: number
+    grossProfit: number
+    totalOrders: number
+    pendingOrders: number
+    grossMargin: number
+  }
+  orderBalance: {
+    totalPaid: number
+    totalOwed: number
+  }
+}
+
 // ---- Helpers ---------------------------------------------------------------
 
-function fmt(cents: number | null): string {
+function fmt(cents: number | null | undefined): string {
   if (cents == null) return '—'
   return `RM ${(cents / 100).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }
@@ -59,7 +74,7 @@ const ORDER_STATUS_COLORS: Record<string, string> = {
   CANCELLED:  'bg-red-100 text-red-600',
 }
 
-const RECORD_STATUS_COLORS: Record<string, string> = {
+const PURCHASE_STATUS_COLORS: Record<string, string> = {
   DRAFT:     'bg-gray-100 text-gray-500',
   SUBMITTED: 'bg-emerald-100 text-emerald-700',
   OCR_DRAFT: 'bg-orange-100 text-orange-600',
@@ -73,19 +88,19 @@ function Badge({ status, map }: { status: string; map: Record<string, string> })
   )
 }
 
-function Pagination({ page, totalPages, base }: { page: number; totalPages: number; base: string }) {
+function Pagination({ page, totalPages, href }: { page: number; totalPages: number; href: (p: number) => string }) {
   if (totalPages <= 1) return null
   return (
     <div className="flex items-center justify-between text-xs text-gray-500 px-5 py-3 border-t border-gray-100">
       <span>Page {page} of {totalPages}</span>
       <div className="flex gap-2">
         {page > 1 && (
-          <Link href={`${base}&page=${page - 1}`} className="px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors font-medium">
+          <Link href={href(page - 1)} className="px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors font-medium">
             ← Prev
           </Link>
         )}
         {page < totalPages && (
-          <Link href={`${base}&page=${page + 1}`} className="px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors font-medium">
+          <Link href={href(page + 1)} className="px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors font-medium">
             Next →
           </Link>
         )}
@@ -94,43 +109,87 @@ function Pagination({ page, totalPages, base }: { page: number; totalPages: numb
   )
 }
 
+function StatCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <div className="bg-white rounded-xl border border-gray-200 p-4">
+      <p className="text-xs text-gray-500 font-medium">{label}</p>
+      <p className="text-xl font-bold text-gray-900 mt-1">{value}</p>
+      {sub && <p className="text-xs text-gray-400 mt-0.5">{sub}</p>}
+    </div>
+  )
+}
+
 // ---- Page ------------------------------------------------------------------
 
 type Tab = 'orders' | 'purchases' | 'sales'
+
+const ORDER_STATUSES = ['PENDING', 'CONFIRMED', 'PROCESSING', 'READY', 'DELIVERED', 'PAID', 'CANCELLED']
+const PURCHASE_STATUSES = ['DRAFT', 'SUBMITTED', 'OCR_DRAFT']
+const PAYMENT_STATUSES = ['unpaid', 'partial', 'paid']
 
 export default async function OrgCustomerPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ tab?: string; page?: string }>
+  searchParams: Promise<{ tab?: string; page?: string; status?: string; paymentStatus?: string }>
 }) {
   const { id } = await params
-  const { tab: tabParam, page: pageParam } = await searchParams
+  const { tab: tabParam, page: pageParam, status: statusParam, paymentStatus: paymentParam } = await searchParams
   const tab: Tab = (tabParam === 'purchases' || tabParam === 'sales') ? tabParam : 'orders'
   const page = pageParam ? Math.max(1, Number(pageParam)) : 1
 
-  const orgData = await adminFetch<{ org: OrgBasic }>(`/api/admin/orgs/${id}`)
+  // Fetch org info and dashboard in parallel — always needed
+  const [orgData, dashboard] = await Promise.all([
+    adminFetch<{ org: OrgBasic }>(`/api/admin/orgs/${id}`),
+    adminFetch<DashboardData>(`/api/admin/orgs/${id}/dashboard`).catch(() => null),
+  ])
   const org = orgData.org
 
-  const [orders, purchases, sales] = await Promise.all([
-    adminFetch<PageResult<Order>>(`/api/admin/orgs/${id}/orders?page=${tab === 'orders' ? page : 1}&pageSize=25`),
-    adminFetch<PageResult<Purchase>>(`/api/admin/orgs/${id}/purchases?page=${tab === 'purchases' ? page : 1}&pageSize=25`),
-    adminFetch<PageResult<SaleRecord>>(`/api/admin/orgs/${id}/sales?page=${tab === 'sales' ? page : 1}&pageSize=25`),
-  ])
+  // Only fetch the active tab's data
+  function buildUrl(endpoint: string, extra: Record<string, string> = {}) {
+    const p = new URLSearchParams({ page: String(page), pageSize: '20', ...extra })
+    return `/api/admin/orgs/${id}/${endpoint}?${p.toString()}`
+  }
 
-  const tabs: { key: Tab; label: string; count: number }[] = [
-    { key: 'orders',    label: 'Orders',    count: orders.total },
-    { key: 'purchases', label: 'Purchases', count: purchases.total },
-    { key: 'sales',     label: 'Sales',     count: sales.total },
-  ]
+  const ordersData = tab === 'orders'
+    ? await adminFetch<PageResult<Order>>(buildUrl('orders', {
+        ...(statusParam && ORDER_STATUSES.includes(statusParam) ? { status: statusParam } : {}),
+        ...(paymentParam && PAYMENT_STATUSES.includes(paymentParam) ? { paymentStatus: paymentParam } : {}),
+      }))
+    : null
 
-  function tabHref(key: Tab) {
+  const purchasesData = tab === 'purchases'
+    ? await adminFetch<PageResult<Purchase>>(buildUrl('purchases', {
+        ...(statusParam && PURCHASE_STATUSES.includes(statusParam) ? { status: statusParam } : {}),
+      }))
+    : null
+
+  const salesData = tab === 'sales'
+    ? await adminFetch<PageResult<SaleRecord>>(buildUrl('sales'))
+    : null
+
+  const activeData = ordersData ?? purchasesData ?? salesData
+  const totalPages = activeData ? Math.ceil(activeData.total / activeData.pageSize) : 1
+
+  function tabUrl(key: Tab) {
     return `/orgs/${id}/customer?tab=${key}`
   }
 
-  function paginationBase() {
-    return `/orgs/${id}/customer?tab=${tab}`
+  function pageUrl(p: number) {
+    const sp = new URLSearchParams({ tab, page: String(p) })
+    if (statusParam) sp.set('status', statusParam)
+    if (paymentParam) sp.set('paymentStatus', paymentParam)
+    return `/orgs/${id}/customer?${sp.toString()}`
+  }
+
+  function filterUrl(updates: Record<string, string | undefined>) {
+    const sp = new URLSearchParams({ tab })
+    if (updates.status !== undefined) { if (updates.status) sp.set('status', updates.status) }
+    else if (statusParam) sp.set('status', statusParam)
+    if (updates.paymentStatus !== undefined) { if (updates.paymentStatus) sp.set('paymentStatus', updates.paymentStatus) }
+    else if (paymentParam) sp.set('paymentStatus', paymentParam)
+    return `/orgs/${id}/customer?${sp.toString()}`
   }
 
   return (
@@ -155,105 +214,155 @@ export default async function OrgCustomerPage({
         </div>
       </div>
 
+      {/* Dashboard stats */}
+      {dashboard && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <StatCard
+            label="Orders this month"
+            value={String(dashboard.monthly.totalOrders)}
+            sub={`${dashboard.monthly.pendingOrders} pending`}
+          />
+          <StatCard
+            label="Monthly sales"
+            value={fmt(dashboard.monthly.sales)}
+          />
+          <StatCard
+            label="Total paid"
+            value={fmt(dashboard.orderBalance.totalPaid)}
+          />
+          <StatCard
+            label="Outstanding"
+            value={fmt(dashboard.orderBalance.totalOwed)}
+            sub={dashboard.orderBalance.totalOwed > 0 ? 'unpaid / partial' : undefined}
+          />
+        </div>
+      )}
+
       {/* Tabs */}
       <div className="flex gap-1 border-b border-gray-200">
-        {tabs.map((t) => (
+        {(['orders', 'purchases', 'sales'] as Tab[]).map((key) => (
           <Link
-            key={t.key}
-            href={tabHref(t.key)}
-            className={`px-4 py-2.5 text-sm font-medium transition-colors border-b-2 -mb-px ${
-              tab === t.key
+            key={key}
+            href={tabUrl(key)}
+            className={`px-4 py-2.5 text-sm font-medium transition-colors border-b-2 -mb-px capitalize ${
+              tab === key
                 ? 'border-brand-600 text-brand-700'
                 : 'border-transparent text-gray-500 hover:text-gray-800 hover:border-gray-300'
             }`}
           >
-            {t.label}
-            <span className={`ml-1.5 text-xs px-1.5 py-0.5 rounded-full ${tab === t.key ? 'bg-brand-100 text-brand-700' : 'bg-gray-100 text-gray-500'}`}>
-              {t.count}
-            </span>
+            {key}
           </Link>
         ))}
       </div>
 
       {/* Orders tab */}
-      {tab === 'orders' && (
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-          {orders.items.length === 0 ? (
-            <div className="py-16 text-center"><p className="text-sm text-gray-400">No orders yet.</p></div>
-          ) : (
-            <>
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-gray-100 bg-gray-50/60">
-                    <th className="px-5 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase tracking-widest">Customer</th>
-                    <th className="px-5 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase tracking-widest">Channel</th>
-                    <th className="px-5 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase tracking-widest">Status</th>
-                    <th className="px-5 py-3 text-right text-[11px] font-semibold text-gray-500 uppercase tracking-widest">Total</th>
-                    <th className="px-5 py-3 text-right text-[11px] font-semibold text-gray-500 uppercase tracking-widest">Date</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {orders.items.map((o) => (
-                    <tr key={o.id} className="hover:bg-gray-50/60 transition-colors">
-                      <td className="px-5 py-3">
-                        <p className="font-medium text-gray-900">{o.customerName ?? '—'}</p>
-                        {o.customerPhone && <p className="text-xs text-gray-400">{o.customerPhone}</p>}
-                      </td>
-                      <td className="px-5 py-3 text-xs text-gray-500 uppercase">{o.channel}</td>
-                      <td className="px-5 py-3"><Badge status={o.status} map={ORDER_STATUS_COLORS} /></td>
-                      <td className="px-5 py-3 text-right font-medium text-gray-900 tabular-nums">{fmt(o.totalAmount)}</td>
-                      <td className="px-5 py-3 text-right text-xs text-gray-500 whitespace-nowrap">{fmtDate(o.createdAt)}</td>
+      {tab === 'orders' && ordersData && (
+        <div className="space-y-3">
+          {/* Filters */}
+          <div className="flex flex-wrap gap-2 items-center">
+            <span className="text-xs text-gray-500 font-medium">Status:</span>
+            <Link href={filterUrl({ status: '' })} className={`text-xs px-2.5 py-1 rounded-lg border font-medium transition-colors ${!statusParam ? 'bg-gray-800 text-white border-gray-800' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'}`}>All</Link>
+            {ORDER_STATUSES.map((s) => (
+              <Link key={s} href={filterUrl({ status: s })} className={`text-xs px-2.5 py-1 rounded-lg border font-medium transition-colors ${statusParam === s ? 'bg-gray-800 text-white border-gray-800' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'}`}>{s}</Link>
+            ))}
+            <span className="text-xs text-gray-300">|</span>
+            <span className="text-xs text-gray-500 font-medium">Payment:</span>
+            <Link href={filterUrl({ paymentStatus: '' })} className={`text-xs px-2.5 py-1 rounded-lg border font-medium transition-colors ${!paymentParam ? 'bg-gray-800 text-white border-gray-800' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'}`}>All</Link>
+            {PAYMENT_STATUSES.map((s) => (
+              <Link key={s} href={filterUrl({ paymentStatus: s })} className={`text-xs px-2.5 py-1 rounded-lg border font-medium transition-colors capitalize ${paymentParam === s ? 'bg-amber-500 text-white border-amber-500' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'}`}>{s}</Link>
+            ))}
+            <span className="text-xs text-gray-400 ml-auto">{ordersData.total} orders</span>
+          </div>
+
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+            {ordersData.items.length === 0 ? (
+              <div className="py-16 text-center"><p className="text-sm text-gray-400">No orders found.</p></div>
+            ) : (
+              <>
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-gray-100 bg-gray-50/60">
+                      <th className="px-5 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase tracking-widest">Customer</th>
+                      <th className="px-5 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase tracking-widest">Channel</th>
+                      <th className="px-5 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase tracking-widest">Status</th>
+                      <th className="px-5 py-3 text-right text-[11px] font-semibold text-gray-500 uppercase tracking-widest">Total</th>
+                      <th className="px-5 py-3 text-right text-[11px] font-semibold text-gray-500 uppercase tracking-widest">Date</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-              <Pagination page={page} totalPages={Math.ceil(orders.total / orders.pageSize)} base={paginationBase()} />
-            </>
-          )}
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {ordersData.items.map((o) => (
+                      <tr key={o.id} className="hover:bg-gray-50/60 transition-colors">
+                        <td className="px-5 py-3">
+                          <p className="font-medium text-gray-900">{o.customerName ?? '—'}</p>
+                          {o.customerPhone && <p className="text-xs text-gray-400">{o.customerPhone}</p>}
+                        </td>
+                        <td className="px-5 py-3 text-xs text-gray-500 uppercase">{o.channel}</td>
+                        <td className="px-5 py-3"><Badge status={o.status} map={ORDER_STATUS_COLORS} /></td>
+                        <td className="px-5 py-3 text-right font-medium text-gray-900 tabular-nums">{fmt(o.totalAmount)}</td>
+                        <td className="px-5 py-3 text-right text-xs text-gray-500 whitespace-nowrap">{fmtDate(o.createdAt)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <Pagination page={page} totalPages={totalPages} href={pageUrl} />
+              </>
+            )}
+          </div>
         </div>
       )}
 
       {/* Purchases tab */}
-      {tab === 'purchases' && (
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-          {purchases.items.length === 0 ? (
-            <div className="py-16 text-center"><p className="text-sm text-gray-400">No purchases yet.</p></div>
-          ) : (
-            <>
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-gray-100 bg-gray-50/60">
-                    <th className="px-5 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase tracking-widest">Supplier</th>
-                    <th className="px-5 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase tracking-widest">Status</th>
-                    <th className="px-5 py-3 text-right text-[11px] font-semibold text-gray-500 uppercase tracking-widest">Items</th>
-                    <th className="px-5 py-3 text-right text-[11px] font-semibold text-gray-500 uppercase tracking-widest">Total</th>
-                    <th className="px-5 py-3 text-right text-[11px] font-semibold text-gray-500 uppercase tracking-widest">Date</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {purchases.items.map((p) => (
-                    <tr key={p.id} className="hover:bg-gray-50/60 transition-colors">
-                      <td className="px-5 py-3 font-medium text-gray-900">{p.supplierName ?? '—'}</td>
-                      <td className="px-5 py-3"><Badge status={p.status} map={RECORD_STATUS_COLORS} /></td>
-                      <td className="px-5 py-3 text-right text-gray-600 tabular-nums">{p.itemCount}</td>
-                      <td className="px-5 py-3 text-right font-medium text-gray-900 tabular-nums">{fmt(p.totalAmount)}</td>
-                      <td className="px-5 py-3 text-right text-xs text-gray-500 whitespace-nowrap">
-                        {fmtDate(p.receiptDate ?? p.createdAt)}
-                      </td>
+      {tab === 'purchases' && purchasesData && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap gap-2 items-center">
+            <span className="text-xs text-gray-500 font-medium">Status:</span>
+            <Link href={filterUrl({ status: '' })} className={`text-xs px-2.5 py-1 rounded-lg border font-medium transition-colors ${!statusParam ? 'bg-gray-800 text-white border-gray-800' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'}`}>All</Link>
+            {PURCHASE_STATUSES.map((s) => (
+              <Link key={s} href={filterUrl({ status: s })} className={`text-xs px-2.5 py-1 rounded-lg border font-medium transition-colors ${statusParam === s ? 'bg-gray-800 text-white border-gray-800' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'}`}>{s}</Link>
+            ))}
+            <span className="text-xs text-gray-400 ml-auto">{purchasesData.total} purchases</span>
+          </div>
+
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+            {purchasesData.items.length === 0 ? (
+              <div className="py-16 text-center"><p className="text-sm text-gray-400">No purchases found.</p></div>
+            ) : (
+              <>
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-gray-100 bg-gray-50/60">
+                      <th className="px-5 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase tracking-widest">Supplier</th>
+                      <th className="px-5 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase tracking-widest">Status</th>
+                      <th className="px-5 py-3 text-right text-[11px] font-semibold text-gray-500 uppercase tracking-widest">Items</th>
+                      <th className="px-5 py-3 text-right text-[11px] font-semibold text-gray-500 uppercase tracking-widest">Total</th>
+                      <th className="px-5 py-3 text-right text-[11px] font-semibold text-gray-500 uppercase tracking-widest">Date</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-              <Pagination page={page} totalPages={Math.ceil(purchases.total / purchases.pageSize)} base={paginationBase()} />
-            </>
-          )}
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {purchasesData.items.map((p) => (
+                      <tr key={p.id} className="hover:bg-gray-50/60 transition-colors">
+                        <td className="px-5 py-3 font-medium text-gray-900">{p.supplierName ?? '—'}</td>
+                        <td className="px-5 py-3"><Badge status={p.status} map={PURCHASE_STATUS_COLORS} /></td>
+                        <td className="px-5 py-3 text-right text-gray-600 tabular-nums">{p.itemCount}</td>
+                        <td className="px-5 py-3 text-right font-medium text-gray-900 tabular-nums">{fmt(p.totalAmount)}</td>
+                        <td className="px-5 py-3 text-right text-xs text-gray-500 whitespace-nowrap">
+                          {fmtDate(p.receiptDate ?? p.createdAt)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <Pagination page={page} totalPages={totalPages} href={pageUrl} />
+              </>
+            )}
+          </div>
         </div>
       )}
 
       {/* Sales tab */}
-      {tab === 'sales' && (
+      {tab === 'sales' && salesData && (
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-          {sales.items.length === 0 ? (
+          {salesData.items.length === 0 ? (
             <div className="py-16 text-center"><p className="text-sm text-gray-400">No sales records yet.</p></div>
           ) : (
             <>
@@ -267,17 +376,17 @@ export default async function OrgCustomerPage({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {sales.items.map((s) => (
+                  {salesData.items.map((s) => (
                     <tr key={s.id} className="hover:bg-gray-50/60 transition-colors">
                       <td className="px-5 py-3 font-medium text-gray-900 whitespace-nowrap">{fmtDate(s.saleDate)}</td>
-                      <td className="px-5 py-3"><Badge status={s.status} map={RECORD_STATUS_COLORS} /></td>
+                      <td className="px-5 py-3"><Badge status={s.status} map={PURCHASE_STATUS_COLORS} /></td>
                       <td className="px-5 py-3 text-xs text-gray-500 max-w-xs truncate">{s.notes ?? '—'}</td>
                       <td className="px-5 py-3 text-right font-medium text-gray-900 tabular-nums">{fmt(s.grossSales)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-              <Pagination page={page} totalPages={Math.ceil(sales.total / sales.pageSize)} base={paginationBase()} />
+              <Pagination page={page} totalPages={totalPages} href={pageUrl} />
             </>
           )}
         </div>
