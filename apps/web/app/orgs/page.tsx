@@ -65,12 +65,12 @@ export default async function OrgsPage({ searchParams }: PageProps) {
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-gray-900">Organisations</h1>
           <p className="text-sm text-gray-500 mt-0.5">{data.total} total</p>
         </div>
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2 flex-wrap">
           <form method="GET" action="/orgs" className="flex gap-2">
             <div className="relative">
               <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" width="13" height="13" viewBox="0 0 13 13" fill="none">
@@ -81,17 +81,17 @@ export default async function OrgsPage({ searchParams }: PageProps) {
                 name="search"
                 defaultValue={search}
                 placeholder="Search organisations…"
-                className="border border-gray-200 rounded-lg pl-8 pr-3 py-1.5 text-sm w-56 bg-white focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent shadow-sm"
+                className="border border-gray-200 rounded-lg pl-8 pr-3 py-1.5 text-sm w-44 sm:w-56 bg-white focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent shadow-sm"
               />
             </div>
             <button
               type="submit"
-              className="bg-brand-500 text-white text-sm font-semibold px-3 py-1.5 rounded-lg hover:bg-brand-600 transition-colors shadow-sm"
+              className="bg-brand-500 text-white text-sm font-semibold px-3 py-1.5 rounded-lg hover:bg-brand-600 transition-colors shadow-sm shrink-0"
             >
               Search
             </button>
             {search && (
-              <Link href="/orgs" className="text-sm text-gray-500 px-3 py-1.5 rounded-lg hover:bg-gray-100 transition-colors border border-gray-200">
+              <Link href="/orgs" className="text-sm text-gray-500 px-3 py-1.5 rounded-lg hover:bg-gray-100 transition-colors border border-gray-200 shrink-0">
                 Clear
               </Link>
             )}
@@ -100,62 +100,54 @@ export default async function OrgsPage({ searchParams }: PageProps) {
         </div>
       </div>
 
-      {/* Table */}
+      {/* List */}
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-gray-100 bg-gray-50/80">
-              <th className="px-4 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase tracking-widest">Organisation</th>
-              <th className="px-4 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase tracking-widest">Plan</th>
-              <th className="px-4 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase tracking-widest">Status</th>
-              <th className="px-4 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase tracking-widest">Members</th>
-              <th className="px-4 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase tracking-widest">Created</th>
-              <th className="px-4 py-3" />
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {data.items.map((org) => (
-              <tr key={org.id} className="hover:bg-gray-50/70 transition-colors group">
-                {/* Name with avatar initials */}
-                <td className="px-4 py-3">
-                  <div className="flex items-center gap-3">
-                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-[11px] font-bold shrink-0 ${avatarBg(org.name)}`}>
-                      {orgInitials(org.name)}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="font-semibold text-gray-900 truncate">{org.name}</p>
-                      {org.slug && <p className="text-xs text-gray-400 truncate">{org.slug}</p>}
-                    </div>
-                  </div>
-                </td>
-                <td className="px-4 py-3">
-                  <span className={`inline-flex items-center text-xs font-semibold px-2 py-0.5 rounded-full ${PLAN_COLORS[org.plan] ?? 'bg-gray-100 text-gray-600'}`}>
-                    {org.plan}
-                  </span>
-                </td>
-                <td className="px-4 py-3">
-                  <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2 py-0.5 rounded-full ${STATUS_COLORS[org.status] ?? 'bg-gray-100 text-gray-600'}`}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${org.status === 'ACTIVE' ? (org.mode === 'TRIAL' ? 'bg-amber-500' : 'bg-emerald-500') : 'bg-gray-400'}`} />
-                    {org.status}
-                  </span>
-                </td>
-                <td className="px-4 py-3 text-sm text-gray-600">{org.memberCount}</td>
-                <td className="px-4 py-3 text-sm text-gray-500">{formatDate(org.createdAt)}</td>
-                <td className="px-4 py-3 text-right">
-                  <Link
-                    href={`/orgs/${org.id}`}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:text-brand-800 bg-brand-50 hover:bg-brand-100 px-2.5 py-1.5 rounded-lg transition-colors opacity-0 group-hover:opacity-100"
-                  >
-                    View
-                    <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                      <path d="M2 5h6M5.5 2.5L8 5l-2.5 2.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </Link>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        {/* Column headers — hidden on mobile */}
+        <div className="hidden sm:grid sm:grid-cols-[1fr_auto_auto_auto_auto] border-b border-gray-100 bg-gray-50/80 px-4 py-3 gap-4">
+          <span className="text-[11px] font-semibold text-gray-500 uppercase tracking-widest">Organisation</span>
+          <span className="text-[11px] font-semibold text-gray-500 uppercase tracking-widest">Plan</span>
+          <span className="text-[11px] font-semibold text-gray-500 uppercase tracking-widest">Status</span>
+          <span className="text-[11px] font-semibold text-gray-500 uppercase tracking-widest">Members</span>
+          <span className="text-[11px] font-semibold text-gray-500 uppercase tracking-widest">Created</span>
+        </div>
+
+        <div className="divide-y divide-gray-100">
+          {data.items.map((org) => (
+            <Link
+              key={org.id}
+              href={`/orgs/${org.id}`}
+              className="flex sm:grid sm:grid-cols-[1fr_auto_auto_auto_auto] items-center gap-4 px-4 py-3 hover:bg-gray-50/70 transition-colors"
+            >
+              {/* Name + avatar */}
+              <div className="flex items-center gap-3 min-w-0">
+                <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-[11px] font-bold shrink-0 ${avatarBg(org.name)}`}>
+                  {orgInitials(org.name)}
+                </div>
+                <div className="min-w-0">
+                  <p className="font-semibold text-gray-900 truncate text-sm">{org.name}</p>
+                  {org.slug && <p className="text-xs text-gray-400 truncate">{org.slug}</p>}
+                </div>
+              </div>
+
+              {/* Plan */}
+              <span className={`inline-flex items-center text-xs font-semibold px-2 py-0.5 rounded-full shrink-0 ${PLAN_COLORS[org.plan] ?? 'bg-gray-100 text-gray-600'}`}>
+                {org.plan}
+              </span>
+
+              {/* Status — hidden on mobile */}
+              <span className={`hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold px-2 py-0.5 rounded-full shrink-0 ${STATUS_COLORS[org.status] ?? 'bg-gray-100 text-gray-600'}`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${org.status === 'ACTIVE' ? (org.mode === 'TRIAL' ? 'bg-amber-500' : 'bg-emerald-500') : 'bg-gray-400'}`} />
+                {org.status}
+              </span>
+
+              {/* Members — hidden on mobile */}
+              <span className="hidden sm:block text-sm text-gray-600 shrink-0">{org.memberCount}</span>
+
+              {/* Created — hidden on mobile */}
+              <span className="hidden sm:block text-sm text-gray-500 shrink-0">{formatDate(org.createdAt)}</span>
+            </Link>
+          ))}
+        </div>
 
         {data.items.length === 0 && (
           <div className="py-16 text-center">
