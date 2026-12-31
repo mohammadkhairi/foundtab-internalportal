@@ -143,6 +143,12 @@ export default async function OrgDetailPage({ params }: { params: Promise<{ id: 
               Sales
             </Link>
             <Link
+              href={`/orgs/${org.id}/customer`}
+              className="shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold text-rose-700 hover:text-rose-900 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-3 py-1.5 rounded-lg transition-colors"
+            >
+              Customer
+            </Link>
+            <Link
               href={`/orgs/${org.id}/feature-overrides`}
               className="shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600 hover:text-brand-800 bg-brand-50 hover:bg-brand-100 border border-brand-200 px-3 py-1.5 rounded-lg transition-colors"
             >
