@@ -39,6 +39,7 @@ type PageResult<T> = { items: T[]; total: number; page: number; pageSize: number
 type OrgBasic = { name: string; plan: string }
 
 type DashboardData = {
+  daily: { sales: number; purchases: number; grossProfit: number }
   monthly: {
     sales: number
     purchases: number
@@ -216,25 +217,31 @@ export default async function OrgCustomerPage({
 
       {/* Dashboard stats */}
       {dashboard && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <StatCard
-            label="Orders this month"
-            value={String(dashboard.monthly.totalOrders)}
-            sub={`${dashboard.monthly.pendingOrders} pending`}
-          />
-          <StatCard
-            label="Monthly sales"
-            value={fmt(dashboard.monthly.sales)}
-          />
-          <StatCard
-            label="Total paid"
-            value={fmt(dashboard.orderBalance.totalPaid)}
-          />
-          <StatCard
-            label="Outstanding"
-            value={fmt(dashboard.orderBalance.totalOwed)}
-            sub={dashboard.orderBalance.totalOwed > 0 ? 'unpaid / partial' : undefined}
-          />
+        <div className="space-y-4">
+          <div>
+            <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-widest mb-2">Today</p>
+            <div className="grid grid-cols-3 gap-3">
+              <StatCard label="Sales Today" value={fmt(dashboard.daily.sales)} />
+              <StatCard label="Purchases Today" value={fmt(dashboard.daily.purchases)} />
+              <StatCard label="Gross Profit Today" value={fmt(dashboard.daily.grossProfit)} />
+            </div>
+          </div>
+          <div>
+            <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-widest mb-2">This Month</p>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <StatCard label="Orders" value={String(dashboard.monthly.totalOrders)} sub={dashboard.monthly.pendingOrders > 0 ? `${dashboard.monthly.pendingOrders} pending` : undefined} />
+              <StatCard label="Monthly sales" value={fmt(dashboard.monthly.sales)} />
+              <StatCard label="Gross profit" value={fmt(dashboard.monthly.grossProfit)} sub={`Margin ${dashboard.monthly.grossMargin.toFixed(1)}%`} />
+              <StatCard label="Purchases" value={fmt(dashboard.monthly.purchases)} />
+            </div>
+          </div>
+          <div>
+            <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-widest mb-2">Lifetime Balance</p>
+            <div className="grid grid-cols-2 gap-3">
+              <StatCard label="Total paid" value={fmt(dashboard.orderBalance.totalPaid)} />
+              <StatCard label="Outstanding" value={fmt(dashboard.orderBalance.totalOwed)} sub={dashboard.orderBalance.totalOwed > 0 ? 'unpaid / partial' : undefined} />
+            </div>
+          </div>
         </div>
       )}
 
@@ -291,15 +298,25 @@ export default async function OrgCustomerPage({
                   </thead>
                   <tbody className="divide-y divide-gray-100">
                     {ordersData.items.map((o) => (
-                      <tr key={o.id} className="hover:bg-gray-50/60 transition-colors">
+                      <tr key={o.id} className="hover:bg-gray-50/60 transition-colors cursor-pointer">
                         <td className="px-5 py-3">
-                          <p className="font-medium text-gray-900">{o.customerName ?? '—'}</p>
-                          {o.customerPhone && <p className="text-xs text-gray-400">{o.customerPhone}</p>}
+                          <Link href={`/orgs/${id}/orders/${o.id}`} className="block">
+                            <p className="font-medium text-gray-900">{o.customerName ?? '—'}</p>
+                            {o.customerPhone && <p className="text-xs text-gray-400">{o.customerPhone}</p>}
+                          </Link>
                         </td>
-                        <td className="px-5 py-3 text-xs text-gray-500 uppercase">{o.channel}</td>
-                        <td className="px-5 py-3"><Badge status={o.status} map={ORDER_STATUS_COLORS} /></td>
-                        <td className="px-5 py-3 text-right font-medium text-gray-900 tabular-nums">{fmt(o.totalAmount)}</td>
-                        <td className="px-5 py-3 text-right text-xs text-gray-500 whitespace-nowrap">{fmtDate(o.createdAt)}</td>
+                        <td className="px-5 py-3 text-xs text-gray-500 uppercase">
+                          <Link href={`/orgs/${id}/orders/${o.id}`} className="block">{o.channel}</Link>
+                        </td>
+                        <td className="px-5 py-3">
+                          <Link href={`/orgs/${id}/orders/${o.id}`} className="block"><Badge status={o.status} map={ORDER_STATUS_COLORS} /></Link>
+                        </td>
+                        <td className="px-5 py-3 text-right font-medium text-gray-900 tabular-nums">
+                          <Link href={`/orgs/${id}/orders/${o.id}`} className="block">{fmt(o.totalAmount)}</Link>
+                        </td>
+                        <td className="px-5 py-3 text-right text-xs text-gray-500 whitespace-nowrap">
+                          <Link href={`/orgs/${id}/orders/${o.id}`} className="block">{fmtDate(o.createdAt)}</Link>
+                        </td>
                       </tr>
                     ))}
                   </tbody>

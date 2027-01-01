@@ -113,50 +113,10 @@ export default async function OrgDetailPage({ params }: { params: Promise<{ id: 
           </div>
           <div className="flex flex-wrap gap-2">
             <Link
-              href={`/orgs/${org.id}/overview`}
-              className="shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-lg transition-colors"
-            >
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                <rect x="1" y="1" width="4" height="4" rx="1" stroke="currentColor" strokeWidth="1.25" />
-                <rect x="7" y="1" width="4" height="4" rx="1" stroke="currentColor" strokeWidth="1.25" />
-                <rect x="1" y="7" width="4" height="4" rx="1" stroke="currentColor" strokeWidth="1.25" />
-                <rect x="7" y="7" width="4" height="4" rx="1" stroke="currentColor" strokeWidth="1.25" />
-              </svg>
-              Overview
-            </Link>
-            <Link
-              href={`/orgs/${org.id}/orders`}
-              className="shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 hover:text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-3 py-1.5 rounded-lg transition-colors"
-            >
-              Orders
-            </Link>
-            <Link
-              href={`/orgs/${org.id}/purchases`}
-              className="shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold text-purple-700 hover:text-purple-900 bg-purple-50 hover:bg-purple-100 border border-purple-200 px-3 py-1.5 rounded-lg transition-colors"
-            >
-              Purchases
-            </Link>
-            <Link
-              href={`/orgs/${org.id}/sales`}
-              className="shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-3 py-1.5 rounded-lg transition-colors"
-            >
-              Sales
-            </Link>
-            <Link
               href={`/orgs/${org.id}/customer`}
               className="shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold text-rose-700 hover:text-rose-900 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-3 py-1.5 rounded-lg transition-colors"
             >
               Customer profile
-            </Link>
-            <Link
-              href={`/orgs/${org.id}/feature-overrides`}
-              className="shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600 hover:text-brand-800 bg-brand-50 hover:bg-brand-100 border border-brand-200 px-3 py-1.5 rounded-lg transition-colors"
-            >
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                <circle cx="6" cy="6" r="1.5" stroke="currentColor" strokeWidth="1.25" />
-                <path d="M6 1v1.5M6 9.5V11M1 6h1.5M9.5 6H11M2.5 2.5l1 1M8.5 8.5l1 1M9.5 2.5l-1 1M3.5 8.5l-1 1" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
-              </svg>
-              Feature overrides
             </Link>
           </div>
         </div>
