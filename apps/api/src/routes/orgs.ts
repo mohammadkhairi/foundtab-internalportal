@@ -36,7 +36,7 @@ router.patch(
       await orgController.updateOrgPlan({
         id: req.params['id'] as string,
         plan: (req.body as typeof planSchema._type).plan,
-        actorId: null,
+        actorId: req.headers['x-caller-email'] as string | undefined ?? null,
       }),
     )
   }),
@@ -57,7 +57,7 @@ router.put(
       await orgController.updateOrgFeatureOverrides({
         id: req.params['id'] as string,
         overrides: req.body,
-        actorId: null,
+        actorId: req.headers['x-caller-email'] as string | undefined ?? null,
       }),
     )
   }),
@@ -71,7 +71,7 @@ router.post(
       await orgController.setOrgFeatureOverride({
         id: req.params['id'] as string,
         override: req.body as { feature: string; enabled: boolean },
-        actorId: null,
+        actorId: req.headers['x-caller-email'] as string | undefined ?? null,
       }),
     )
   }),

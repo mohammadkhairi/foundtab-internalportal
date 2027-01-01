@@ -1,5 +1,7 @@
 export const dynamic = 'force-dynamic'
 
+import { getServerSession } from 'next-auth'
+import { redirect } from 'next/navigation'
 import { adminFetch } from '@/lib/adminApi'
 import { PLAN_COLORS, STATUS_COLORS } from '@/config/constants'
 import type { Org } from '@/types'
@@ -79,6 +81,9 @@ function memberInitials({ firstName, lastName, email }: { firstName: string | nu
 }
 
 export default async function OrgDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const session = await getServerSession()
+  if (!session) redirect('/login')
+
   const { id } = await params
   const [data, invoices, billing, plans] = await Promise.all([
     adminFetch<PageData>(`/api/admin/orgs/${id}`),

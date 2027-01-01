@@ -1,5 +1,7 @@
 export const dynamic = 'force-dynamic'
 
+import { getServerSession } from 'next-auth'
+import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { adminFetch } from '@/lib/adminApi'
 import { centsToRm } from '@/lib/money'
@@ -109,6 +111,9 @@ function IconCurrency() {
 }
 
 export default async function DashboardPage() {
+  const session = await getServerSession()
+  if (!session) redirect('/login')
+
   const [stats, overdue, pendingSuspension] = await Promise.all([
     adminFetch<PlatformStats>('/api/admin/stats'),
     adminFetch<OverdueInvoice[]>('/api/admin/invoices/overdue').catch(() => [] as OverdueInvoice[]),

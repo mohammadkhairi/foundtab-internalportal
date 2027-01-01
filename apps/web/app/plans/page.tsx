@@ -1,5 +1,7 @@
 export const dynamic = 'force-dynamic'
 
+import { getServerSession } from 'next-auth'
+import { redirect } from 'next/navigation'
 import { adminFetch } from '@/lib/adminApi'
 import { PLAN_BADGE_COLORS } from '@/config/constants'
 import type { Plan } from '@/types'
@@ -8,6 +10,9 @@ import Link from 'next/link'
 import AddPlanForm from './AddPlanForm'
 
 export default async function PlansPage() {
+  const session = await getServerSession()
+  if (!session) redirect('/login')
+
   const plans = await adminFetch<Plan[]>('/api/admin/plans')
   const sorted = [...plans].sort((a, b) => a.tierOrder - b.tierOrder)
 

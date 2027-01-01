@@ -17,7 +17,7 @@ router.put(
   '/',
   validateBody(flagsSchema),
   asyncHandler(async (req, res) => {
-    res.json(await flagController.updateGlobalFlags({ flags: req.body, actorId: null }))
+    res.json(await flagController.updateGlobalFlags({ flags: req.body, actorId: req.headers['x-caller-email'] as string | undefined ?? null }))
   }),
 )
 

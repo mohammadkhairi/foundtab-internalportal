@@ -25,7 +25,7 @@ router.patch('/module-access', validateBody(moduleAccessSchema), async (req, res
         planId: body.planId,
         moduleKey: body.moduleKey,
         enabled: body.enabled,
-        actorId: null,
+        actorId: req.headers['x-caller-email'] as string | undefined ?? null,
       }),
     )
   } catch (err) {

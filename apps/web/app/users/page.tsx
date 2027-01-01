@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic'
 
 import { getServerSession } from 'next-auth'
+import { redirect } from 'next/navigation'
 import { adminFetch } from '@/lib/adminApi'
 import type { PortalUser } from '@/types'
 import { InviteUserModal } from './InviteUserModal'
@@ -37,6 +38,8 @@ function avatarBg(email: string): string {
 
 export default async function UsersPage() {
   const session = await getServerSession()
+  if (!session) redirect('/login')
+
   const allUsers = await adminFetch<PortalUser[]>('/api/admin/portal-users')
   const currentUserRole = (session?.user as { role?: 'ADMIN' | 'SUPERADMIN' } | undefined)?.role ?? 'ADMIN'
   const users = currentUserRole === 'SUPERADMIN' ? allUsers : allUsers.filter(u => u.role !== 'SUPERADMIN')

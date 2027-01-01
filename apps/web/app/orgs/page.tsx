@@ -1,5 +1,7 @@
 export const dynamic = 'force-dynamic'
 
+import { getServerSession } from 'next-auth'
+import { redirect } from 'next/navigation'
 import { adminFetch } from '@/lib/adminApi'
 import { PLAN_COLORS, STATUS_COLORS } from '@/config/constants'
 import type { Org } from '@/types'
@@ -44,6 +46,9 @@ function avatarBg(name: string): string {
 }
 
 export default async function OrgsPage({ searchParams }: PageProps) {
+  const session = await getServerSession()
+  if (!session) redirect('/login')
+
   const { page: pageParam, search: searchParam } = await searchParams
   const page = Math.max(1, Number(pageParam ?? 1))
   const search = searchParam ?? ''

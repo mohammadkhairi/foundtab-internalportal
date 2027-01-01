@@ -1,5 +1,7 @@
 export const dynamic = 'force-dynamic'
 
+import { getServerSession } from 'next-auth'
+import { redirect } from 'next/navigation'
 import { adminFetch } from '@/lib/adminApi'
 import { PLAN_COLORS } from '@/config/constants'
 import type { Plan } from '@/types'
@@ -7,6 +9,9 @@ import Link from 'next/link'
 import PlanEditor from './PlanEditor'
 
 export default async function PlanDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const session = await getServerSession()
+  if (!session) redirect('/login')
+
   const { id } = await params
   const plan = await adminFetch<Plan>(`/api/admin/plans/${id}`)
 

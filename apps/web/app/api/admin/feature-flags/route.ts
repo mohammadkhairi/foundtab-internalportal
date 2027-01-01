@@ -16,9 +16,14 @@ export async function GET() {
 export async function PUT(req: Request) {
   const session = await getServerSession()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const callerEmail = (session.user as { email?: string } | undefined)?.email ?? ''
   try {
     const body = await req.json() as unknown
-    const data = await adminFetch('/api/admin/feature-flags', { method: 'PUT', body: JSON.stringify(body) })
+    const data = await adminFetch('/api/admin/feature-flags', {
+      method: 'PUT',
+      body: JSON.stringify(body),
+      headers: { 'x-caller-email': callerEmail },
+    })
     return NextResponse.json(data)
   } catch {
     return NextResponse.json({ error: 'Failed' }, { status: 500 })

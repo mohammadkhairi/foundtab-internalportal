@@ -1,5 +1,7 @@
 export const dynamic = 'force-dynamic'
 
+import { getServerSession } from 'next-auth'
+import { redirect } from 'next/navigation'
 import { adminFetch } from '@/lib/adminApi'
 import Link from 'next/link'
 
@@ -65,6 +67,9 @@ function StatCard({
 }
 
 export default async function OrgOverviewPage({ params }: { params: Promise<{ id: string }> }) {
+  const session = await getServerSession()
+  if (!session) redirect('/login')
+
   const { id } = await params
 
   const [data, orgData] = await Promise.all([
