@@ -4,6 +4,7 @@ import { getServerSession } from 'next-auth'
 import { redirect } from 'next/navigation'
 import { adminFetch } from '@/lib/adminApi'
 import Link from 'next/link'
+import { OrderFilterDropdowns, PurchaseFilterDropdowns } from './FilterDropdowns'
 
 // ---- Types ----------------------------------------------------------------
 
@@ -112,12 +113,40 @@ function Pagination({ page, totalPages, href }: { page: number; totalPages: numb
   )
 }
 
-function StatCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
+type ValueColor = 'sales' | 'purchases' | 'profit' | 'paid' | 'unpaid' | 'neutral'
+
+const VALUE_COLOR: Record<ValueColor, string> = {
+  sales:     'text-amber-600',
+  purchases: 'text-purple-600',
+  profit:    'text-red-600',
+  paid:      'text-green-600',
+  unpaid:    'text-orange-500',
+  neutral:   'text-gray-900',
+}
+
+function StatCard({ label, value, sub, color = 'neutral' }: { label: string; value: string; sub?: string; color?: ValueColor }) {
+  const isPositive = value.startsWith('RM') && !value.includes('-')
+  const textColor = color === 'profit' ? (isPositive ? 'text-green-600' : 'text-red-600') : VALUE_COLOR[color]
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-4">
       <p className="text-xs text-gray-500 font-medium">{label}</p>
-      <p className="text-xl font-bold text-gray-900 mt-1">{value}</p>
+      <p className={`text-xl font-bold mt-1 ${textColor}`}>{value}</p>
       {sub && <p className="text-xs text-gray-400 mt-0.5">{sub}</p>}
+    </div>
+  )
+}
+
+function ComboCard({ label, todayValue, monthLabel, monthValue, color }: { label: string; todayValue: string; monthLabel: string; monthValue: string; color: ValueColor }) {
+  return (
+    <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
+      <div>
+        <p className="text-xs text-gray-500 font-medium">{label} Today</p>
+        <p className={`text-xl font-bold mt-0.5 ${color === 'profit' ? (!todayValue.includes('-') ? 'text-green-600' : 'text-red-600') : VALUE_COLOR[color]}`}>{todayValue}</p>
+      </div>
+      <div className="border-t border-gray-100 pt-3">
+        <p className="text-xs text-gray-500 font-medium">{label} This Month · {monthLabel}</p>
+        <p className={`text-base font-semibold mt-0.5 ${color === 'profit' ? (!monthValue.includes('-') ? 'text-green-600' : 'text-red-600') : VALUE_COLOR[color]}`}>{monthValue}</p>
+      </div>
     </div>
   )
 }
@@ -189,15 +218,6 @@ export default async function OrgCustomerPage({
     return `/orgs/${id}/customer?${sp.toString()}`
   }
 
-  function filterUrl(updates: Record<string, string | undefined>) {
-    const sp = new URLSearchParams({ tab })
-    if (updates.status !== undefined) { if (updates.status) sp.set('status', updates.status) }
-    else if (statusParam) sp.set('status', statusParam)
-    if (updates.paymentStatus !== undefined) { if (updates.paymentStatus) sp.set('paymentStatus', updates.paymentStatus) }
-    else if (paymentParam) sp.set('paymentStatus', paymentParam)
-    return `/orgs/${id}/customer?${sp.toString()}`
-  }
-
   return (
     <div className="space-y-5">
       {/* Breadcrumb + header */}
@@ -221,34 +241,26 @@ export default async function OrgCustomerPage({
       </div>
 
       {/* Dashboard stats */}
-      {dashboard && (
-        <div className="space-y-4">
-          <div>
-            <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-widest mb-2">Today</p>
+      {dashboard && (() => {
+        const monthLabel = new Date().toLocaleString('en-MY', { month: 'short', year: 'numeric' })
+        return (
+          <div className="space-y-3">
             <div className="grid grid-cols-3 gap-3">
-              <StatCard label="Sales Today" value={fmt(dashboard.daily.sales)} />
-              <StatCard label="Purchases Today" value={fmt(dashboard.daily.purchases)} />
-              <StatCard label="Gross Profit Today" value={fmt(dashboard.daily.grossProfit)} />
+              <ComboCard label="Sales" todayValue={fmt(dashboard.daily.sales)} monthLabel={monthLabel} monthValue={fmt(dashboard.monthly.sales)} color="sales" />
+              <ComboCard label="Purchases" todayValue={fmt(dashboard.daily.purchases)} monthLabel={monthLabel} monthValue={fmt(dashboard.monthly.purchases)} color="purchases" />
+              <ComboCard label="Gross Profit" todayValue={fmt(dashboard.daily.grossProfit)} monthLabel={monthLabel} monthValue={fmt(dashboard.monthly.grossProfit)} color="profit" />
             </div>
-          </div>
-          <div>
-            <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-widest mb-2">This Month</p>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <StatCard label="Orders" value={String(dashboard.monthly.totalOrders)} sub={dashboard.monthly.pendingOrders > 0 ? `${dashboard.monthly.pendingOrders} pending` : undefined} />
-              <StatCard label="Monthly sales" value={fmt(dashboard.monthly.sales)} />
-              <StatCard label="Gross profit" value={fmt(dashboard.monthly.grossProfit)} sub={`Margin ${dashboard.monthly.grossMargin.toFixed(1)}%`} />
-              <StatCard label="Purchases" value={fmt(dashboard.monthly.purchases)} />
-            </div>
-          </div>
-          <div>
-            <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-widest mb-2">Lifetime Balance</p>
             <div className="grid grid-cols-2 gap-3">
-              <StatCard label="Total paid" value={fmt(dashboard.orderBalance.totalPaid)} />
-              <StatCard label="Outstanding" value={fmt(dashboard.orderBalance.totalOwed)} sub={dashboard.orderBalance.totalOwed > 0 ? 'unpaid / partial' : undefined} />
+              <StatCard label="Total Paid" value={fmt(dashboard.orderBalance.totalPaid)} color="paid" />
+              <StatCard label="Total Unpaid" value={fmt(dashboard.orderBalance.totalOwed)} color="unpaid" />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <StatCard label="Orders" value={String(dashboard.monthly.totalOrders)} sub={dashboard.monthly.pendingOrders > 0 ? `${dashboard.monthly.pendingOrders} pending` : undefined} color="neutral" />
+              <StatCard label="Margin" value={`${dashboard.monthly.grossMargin.toFixed(1)}%`} color="neutral" />
             </div>
           </div>
-        </div>
-      )}
+        )
+      })()}
 
       {/* Tabs */}
       <div className="flex gap-1 border-b border-gray-200">
@@ -270,21 +282,7 @@ export default async function OrgCustomerPage({
       {/* Orders tab */}
       {tab === 'orders' && ordersData && (
         <div className="space-y-3">
-          {/* Filters */}
-          <div className="flex flex-wrap gap-2 items-center">
-            <span className="text-xs text-gray-500 font-medium">Status:</span>
-            <Link href={filterUrl({ status: '' })} className={`text-xs px-2.5 py-1 rounded-lg border font-medium transition-colors ${!statusParam ? 'bg-gray-800 text-white border-gray-800' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'}`}>All</Link>
-            {ORDER_STATUSES.map((s) => (
-              <Link key={s} href={filterUrl({ status: s })} className={`text-xs px-2.5 py-1 rounded-lg border font-medium transition-colors ${statusParam === s ? 'bg-gray-800 text-white border-gray-800' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'}`}>{s}</Link>
-            ))}
-            <span className="text-xs text-gray-300">|</span>
-            <span className="text-xs text-gray-500 font-medium">Payment:</span>
-            <Link href={filterUrl({ paymentStatus: '' })} className={`text-xs px-2.5 py-1 rounded-lg border font-medium transition-colors ${!paymentParam ? 'bg-gray-800 text-white border-gray-800' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'}`}>All</Link>
-            {PAYMENT_STATUSES.map((s) => (
-              <Link key={s} href={filterUrl({ paymentStatus: s })} className={`text-xs px-2.5 py-1 rounded-lg border font-medium transition-colors capitalize ${paymentParam === s ? 'bg-amber-500 text-white border-amber-500' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'}`}>{s}</Link>
-            ))}
-            <span className="text-xs text-gray-400 ml-auto">{ordersData.total} orders</span>
-          </div>
+          <OrderFilterDropdowns orgId={id} tab={tab} statusParam={statusParam} paymentParam={paymentParam} orderStatuses={ORDER_STATUSES} paymentStatuses={PAYMENT_STATUSES} total={ordersData.total} />
 
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
             {ordersData.items.length === 0 ? (
@@ -336,14 +334,7 @@ export default async function OrgCustomerPage({
       {/* Purchases tab */}
       {tab === 'purchases' && purchasesData && (
         <div className="space-y-3">
-          <div className="flex flex-wrap gap-2 items-center">
-            <span className="text-xs text-gray-500 font-medium">Status:</span>
-            <Link href={filterUrl({ status: '' })} className={`text-xs px-2.5 py-1 rounded-lg border font-medium transition-colors ${!statusParam ? 'bg-gray-800 text-white border-gray-800' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'}`}>All</Link>
-            {PURCHASE_STATUSES.map((s) => (
-              <Link key={s} href={filterUrl({ status: s })} className={`text-xs px-2.5 py-1 rounded-lg border font-medium transition-colors ${statusParam === s ? 'bg-gray-800 text-white border-gray-800' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'}`}>{s}</Link>
-            ))}
-            <span className="text-xs text-gray-400 ml-auto">{purchasesData.total} purchases</span>
-          </div>
+          <PurchaseFilterDropdowns orgId={id} tab={tab} statusParam={statusParam} purchaseStatuses={PURCHASE_STATUSES} total={purchasesData.total} />
 
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
             {purchasesData.items.length === 0 ? (
