@@ -3,7 +3,6 @@
 import { signIn } from 'next-auth/react'
 import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
-import Image from 'next/image'
 
 function LoginForm() {
   const searchParams = useSearchParams()
@@ -49,15 +48,12 @@ function LoginForm() {
             {/* Logo + badge */}
             <div className="text-center mb-7">
               <div className="flex items-center justify-center gap-2 mb-3">
-                <Image
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
                   src="/logo.png"
                   alt="FoundTab"
-                  width={120}
-                  height={35}
                   style={{ height: '2rem', width: 'auto' }}
                   className="object-contain"
-                  onError={() => {}}
-                  priority
                 />
               </div>
               <span className="inline-block text-[10px] font-bold text-brand-600 bg-brand-50 border border-brand-200 px-2.5 py-0.5 rounded-full tracking-widest uppercase">
